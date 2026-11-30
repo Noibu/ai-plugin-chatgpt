@@ -17,7 +17,7 @@ your store's real code, and save reports as private Live Sites with scheduled up
 2. In ChatGPT, switch to your organization's workspace and open **Workspace settings → Plugins** (requires an admin).
 3. Select **Add → Upload plugin**, choose the ZIP, then select **Add plugin** and wait for processing to finish.
 4. Click **Connect** and sign in with your Noibu account
-5. Pick the store you want to work with — the `noibu-setup` skill walks you through this on first run
+5. The `noibu-setup` skill runs on first use and walks you through the rest: confirm your store, connect Shopify and your code host, schedule recurring reports, set up release tracking, and save your business context
 
 No API keys, CLI, or local configuration are needed; authentication is handled by Noibu's OAuth sign-in.
 
@@ -37,7 +37,7 @@ No API keys, CLI, or local configuration are needed; authentication is handled b
 
 | Skill | What it does |
 |---|---|
-| `noibu-setup` | Connect Noibu, verify access, and choose an authorized store |
+| `noibu-setup` | Guided setup: connect Noibu, confirm the store, connect Shopify and your code host (GitHub, Bitbucket or Azure DevOps), schedule recurring reports, set up release event reporting, save the business context, and check everything |
 | `store-pulse` | At-a-glance read on store health from the last 24 hours |
 | `checkout-analysis` | Checkout funnel drop-off, payment/delivery methods, and checkout errors |
 | `product-analysis` | Product and collection performance, views without sales |

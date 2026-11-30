@@ -1,6 +1,6 @@
 interface:
   display_name: "Noibu Setup"
-  short_description: "Connect Noibu and choose an authorized store"
+  short_description: "Connect Noibu, your store and code, and schedule reports"
 
 dependencies:
   tools:
