@@ -12,9 +12,9 @@ Every choice in the setup should take one click.
 ## Code host question (Step 5)
 
 - question: "Where does your store's code live?"
-- options, in this order: "GitHub" ("Connect GitHub"), "Bitbucket" ("Connect Bitbucket"), "Azure DevOps" ("Connect Azure DevOps"), "I'm not sure" ("Note it and keep going")
+- options, in this order: "GitHub" ("Connect GitHub"), "Bitbucket" ("Connect Bitbucket"), "Azure DevOps" ("Connect Azure DevOps"), "Skip" ("No code to connect, or do it later")
 - If the tool allows fewer options, drop none: ask in chat with all four instead.
-- **Reading typed answers:** "github enterprise" → GitHub; "ADO", "azure" → Azure DevOps; "gitlab", "self-hosted", "our agency has it", "no repo", "we edit it in Shopify" → something else; "don't know", "ask my developer" → not sure. Something else and not sure both follow SKILL.md Step 5 item 5.
+- **Reading typed answers:** "github enterprise" → GitHub; "ADO", "azure" → Azure DevOps; "no repo", "we edit it in Shopify", "don't know", "ask my developer", "later" → Skip; "gitlab", "self-hosted", "our agency has it" → something else. Skip follows SKILL.md Step 5 item 5; something else follows item 6.
 
 ## Connection check-in
 

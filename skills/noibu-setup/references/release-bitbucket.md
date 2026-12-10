@@ -20,10 +20,12 @@ Use the domain **UUID** from Step 2 (not the `numId`). Only if missing: resolve 
 ## 2. Confirm the details (one click)
 
 Defaults: the repo from Step 5; the trigger branch = the default branch (`main` if you can't tell); the component = `frontend` (or what the business context or repo name suggests); a pull request. Then one question:
-- question: "I'll report every push to <branch> in <repo> to Noibu as a <component> release, through a pull request you can review. Each push counts as a successful release, not a verified deploy."
-- options: "Sounds good" ("Set it up") and "Change something" ("Branch, label, or commit directly")
+- Say why first, in one line of chat: "Next, Noibu should know whenever your site gets an update. Then, if errors spike or sales dip, you can see straight away whether an update caused it."
+- question: "To turn this on, I'll add one small file to <repo>. It's a one-time change your team can review before it goes in. After that, every update your team ships is logged in Noibu automatically."
+- options: "Sounds good" ("Set it up") and "Change something" ("Which branch, the label, or skip the review")
+- Keep the words the user reads plain: no "push", "main", "pipeline", "webhook", "release event" or "pull request" in the message or the question. Name the branch only if it isn't the repo's default.
 
-"Change something" → ask only for what they want changed. If they want deployment-based reporting instead of every push, clarify which deployment pipeline first.
+"Change something" → ask only for what they want changed. (If they ask: every update to the branch is logged as a successful release; Noibu doesn't check that the deploy itself succeeded.) If they want deployment-based reporting instead of every push, clarify which deployment pipeline first.
 
 ## 3. Build and validate the pipeline
 
@@ -53,10 +55,10 @@ Validate the YAML with a parser where you can run code, test the script with a c
 
 ## 5. Merge, enable Pipelines, verify
 
-1. Share the PR link, then ask "Merge the Noibu release step into <branch>?" with "Merge it for me" / "I'll review and merge it myself". A required approval you can't give → say who, record it for Step 8, continue with Step 7. "I'll merge it myself" → continue with Step 7; re-check in Step 8.
+1. Share the link in one line ("Here's the one-time change for your team to review: <PR link>"), then ask "Add the one-time Noibu change to <repo> now?" with "Add it now" ("I'll merge it for you") / "My team will review it" ("Merge it when you're ready"). "Add it now" → merge in the browser, subject to repo protections; a required approval you can't give → say who, record it for Step 8, continue with Step 7. "My team will review it" → continue with Step 7; re-check in Step 8.
 2. Once merged, open the repo's **Pipelines** page. ("Enable Pipelines" stays greyed out until a valid file is on the default branch; that's expected.)
    - Bitbucket asks for **2-step verification** → "Bitbucket needs 2-step verification on your account before it'll run pipelines. Turn it on in the window I've opened." Then "It's turned on" / "Not now" ("Add it to the to-do list"). Never change it yourself.
-   - Then ask "Run the first Noibu pipeline on <branch>?" ("Yes, run it" / "Not now"). On yes, click **Run initial pipeline** (or **Run pipeline**) for the trigger branch.
+   - Then ask "Run it once now to check updates reach Noibu?" ("Yes, run it" / "Not now"). On yes, click **Run initial pipeline** (or **Run pipeline**) for the trigger branch.
    - Not a repo admin and Pipelines can't be enabled → say who needs to do it and record it for Step 8.
 3. Watch the run until "Report release to Noibu" finishes. Green → `noibu_list_releases` for the domain UUID shows the component, status success, title `<workspace>/<repo> release <build number>` and the commit SHA; report it in one line. Red → read the step log, diagnose, fix through the same PR flow, re-run.
 4. Don't claim delivery unless `noibu_list_releases` shows it. Record the PR link and release state.

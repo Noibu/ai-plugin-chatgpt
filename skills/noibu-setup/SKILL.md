@@ -1,6 +1,6 @@
 ---
 name: noibu-setup
-description: Walk a new Noibu customer through setting up ChatGPT with Noibu, end to end: connect Noibu, confirm the store's domain, connect Shopify (Shopify stores), schedule recurring Noibu reports, connect the code host (GitHub, Bitbucket or Azure DevOps), automate release event reporting, save the business context and set up a ChatGPT project, then verify everything. Use for "set up Noibu", "get started with Noibu", "I just installed the Noibu plugin", "finish my Noibu setup", "connect my store or repo to Noibu" or "set up release tracking", including picking up a setup left half done.
+description: "Set up Noibu in ChatGPT, step by step: connect Noibu and your store, schedule your recurring reports, connect your code, log your site updates in Noibu, and add your business context. Use to get started with Noibu or to finish a setup you started earlier."
 ---
 
 # Set up Noibu
@@ -33,37 +33,41 @@ Read [shared query guidance](../querying-noibu-data/SKILL.md) and [runtime guida
 Runs before anything else. Installing the plugin usually connects Noibu already, so this is normally a one-line check.
 
 - **Check:** discover the Noibu tools through this plugin's connection and call `noibu_get_current_user`. It succeeds → say "Noibu is connected." and go to Step 2. Don't show identity fields beyond the user's name.
-- **Not connected (no tools, or authentication required):** say in two sentences that you'll get them fully set up (Noibu, their store, their code, release tracking and scheduled reports) and that the first thing is connecting Noibu. Then one question:
-  - question: "To start your setup, Noibu needs to be connected. Do you have a Noibu account?"
-  - options: "I have an account" ("Sign in to connect it") and "Start a free trial" ("Create a Noibu account first")
-- **"I have an account":** point them to the plugin's own **Connect** action and the Noibu sign-in, then the connection check-in with no "Skip" option. Never create a second direct-URL connection, never ask for pasted credentials or local configuration, and never mention other Noibu servers.
+- **Not connected (no tools, or authentication required):** say in two sentences that you'll get them fully set up (Noibu, their store, their code, release tracking and scheduled reports) and that the first thing is connecting Noibu. Then point them to the plugin's own **Connect** action and the Noibu sign-in, and run the connection check-in ([questions and check-ins](references/questions.md)) with no "Skip" option. Never create a second direct-URL connection, never ask for pasted credentials or local configuration, and never mention other Noibu servers.
   - Tools come back and `noibu_get_current_user` succeeds → continue to Step 2.
   - Confirmed connected but the tools still aren't in this chat → this is the one place the setup moves to a fresh chat, because every later step needs Noibu. Say "Noibu is connected. Let's pick up your setup in a new chat so I can use it. Start a new chat and send:" followed by a code block containing exactly `Continue my Noibu setup.` Stop here.
-- **"Start a free trial":** reply only "[Start your free Noibu trial](https://www.noibu.com). Once your account is ready, run this again and choose **I have an account**." and stop. <!-- TODO(KT): replace with the ChatGPT free-trial page (the Claude one is noibu.com/free-trial-claude). -->
-- **Any other reply:** answer briefly and ask again.
+  - Any other reply → answer briefly and ask again.
 
 ## Step 2 · Confirm the domain
 
+Every question in this step uses the question pop-up ([questions and check-ins](references/questions.md)), never a plain-text question in chat.
+
 1. If the user named a domain or UUID, use it (`noibu_get_domain` for a name; on a miss, `noibu_list_domains`). Otherwise call `noibu_list_domains` with `pagination: {limit: 50, offset: 0}`, continuing pagination as needed. Empty results usually mean the account has no domain access yet, not a broken connection: say so, and that a Noibu admin on their team can add them in console.noibu.com; stop there.
-2. **One domain:** ask "Is <domain> the store we're setting up?" with "Yes, that's it" / "No, it's a different site".
-3. **Several domains:** pick the most likely one (the one they named, else the most recent traffic if the list shows it, else the first production-looking one) and ask the same question with up to three other domains as options plus "A different site". Don't dump a long list; a typed name is resolved with `noibu_get_domain`.
-4. **"No" / "A different site":** ask for the site's URL or name, resolve it with `noibu_get_domain`, and confirm once more. Not in their Noibu account → say they need access to it in console.noibu.com (a Noibu admin on their team can add them) and stop.
-5. Record the domain name, its **UUID** (`id`) and integer **`numId`**. Analytics, releases and context reads use the UUID; saving business context and the Noibu theme tools use the `numId`.
-6. Call `noibu_get_company` once, record the company name, and mention any sibling domains (a separate checkout domain is common) in one line. The rest of the setup is for the confirmed domain.
+2. **They named it and it resolved:** say "Setting up <domain>." in one line, with no confirmation question.
+3. **One domain:** ask "Is <domain> the store we're setting up?" with "Yes, that's it" / "No, it's a different site".
+4. **A few domains (up to 10):** pick the most likely one (the most recent traffic if the list shows it, else the first production-looking one, not a checkout or staging domain) and ask "Which store are we setting up?" with it first, up to two other likely domains, and "A different site". The pop-up's typed-answer field takes any other name.
+5. **Many domains (more than 10, for example an agency or Noibu staff account):** don't guess and don't list them. Ask "Which store are we setting up? Type its URL in the box below." with up to three domains that belong to the user's own company (if the list shows which those are) plus "Show me my stores" (lists up to 20 domain names in chat, then the same question again). Resolve the typed answer with `noibu_get_domain`.
+6. **"No" / "A different site":** ask for the site's URL or name in the pop-up's typed-answer field, resolve it with `noibu_get_domain`, and confirm once more. Not in their Noibu account → say they need access to it in console.noibu.com (a Noibu admin on their team can add them) and stop.
+7. Record the domain name, its **UUID** (`id`) and integer **`numId`**. Analytics, releases and context reads use the UUID; saving business context and the Noibu theme tools use the `numId`.
+8. Call `noibu_get_company` once, record the company name, and mention any sibling domains (a separate checkout domain is common) in one line. The rest of the setup is for the confirmed domain.
 
 ## Step 3 · Connect the store platform (Shopify)
 
 1. **Identify the platform.** Use the first signal that settles it: the platform from `noibu_get_domain`; the live storefront (`window.Shopify`, `cdn.shopify.com` assets) through the browser or a page fetch; the business context if Noibu has one. Still unclear → ask "Which platform is <domain> built on?" with "Shopify", "BigCommerce", "Salesforce Commerce Cloud", "Something else".
 2. **Not Shopify** (or headless with no Shopify theme): say "<domain> runs on <platform>, so there's no store connection to set up." and go to Step 4.
 3. **Shopify, already connected?** Discover a connected Shopify store app (tools that read the shop's info or run Admin GraphQL queries). Found → read the shop and compare its domains to the Noibu domain. Match → "Shopify is connected to <shop>." and go to item 5. A different shop → say which one and ask them to switch or sign in with the right store.
-4. **Shopify, not connected.** Use the native app/plugin discovery for Shopify's store app (one that connects a store, not a developer or shopping app) and show its install or Connect suggestion, then the connection check-in with "Connect Shopify and sign in with the account that owns <domain>."
+4. **Shopify, not connected.** Always offer to connect it before falling back to Noibu's theme tools: never skip from item 3 to item 6.
+   - Say why in one line: "Connecting Shopify lets me read your store and make theme changes for you, which you preview before anything goes live."
+   - Find **Shopify's official plugin** (developer: Shopify) with the native plugin discovery and show its install or Connect suggestion. It's the one to use even though it also includes developer tools; don't pick a third-party Shopify plugin or a shopping app.
+   - Discovery doesn't return it → give the link instead: "[Install the Shopify plugin](https://chatgpt.com/plugins/shopify) and sign in with the account that owns <domain>." Shopify may also ask them to approve access in their Shopify admin.
+   - Then the connection check-in ([questions and check-ins](references/questions.md)) with "Install Shopify and sign in with the account that owns <domain>."
    - Tools come back → re-check as in item 3.
    - Confirmed connected but no tools in this chat → theme-change path = **Shopify app** (its theme access is checked the first time a theme change is made); say "Shopify is connected." and finish the step.
-   - Discovery returns nothing → say "There's no Shopify app available here to connect your store directly." and go to item 6.
+   - "Skip for now" → record "Connect Shopify" as a to-do for the user and go to item 6.
 5. **Theme changes through the Shopify app (primary).** Check read-only whether it can write theme files: the app's access scopes include `write_themes` and its schema has the `themeFilesUpsert` mutation → theme-change path = **Shopify app**; finish the step. Read-only scopes, or the app can't tell you → keep it for store data and go to item 6.
 6. **Noibu theme tools (backup).** Call `noibu_list_store_themes` with the `numId`:
    - Lists themes → theme-change path = **Noibu theme tools**: "Theme changes will go through Noibu (live theme: <name>): I edit a copy of the live theme and give you a preview link, and you publish it in Shopify." 18 or more themes → add that Shopify allows 20 and each preview adds one.
-   - Fails or returns nothing → theme-change path = **none**: say Noibu doesn't have theme access yet and their Noibu contact can enable it; record a to-do for their Noibu contact.
+   - Fails or returns nothing → theme-change path = **none**. Say it plainly, for example "Shopify isn't connected yet, so I can't make theme changes for you. Once it's connected (or your Noibu contact enables theme access in Noibu), I can." Record the to-do: "Connect Shopify" for the user if they skipped it, otherwise "Enable Noibu theme access" for their Noibu contact.
 7. **Read only.** Nothing in this step changes the store: no theme edits, previews, product or setting changes, or mutations.
 
 ## Step 4 · Schedule the recurring reports
@@ -71,10 +75,20 @@ Runs before anything else. Installing the plugin usually connects Noibu already,
 The reports run on their own from here on, so set them up early. They don't wait for the business context: each run reads the context saved in Noibu at that moment, so context added later is picked up automatically.
 
 1. **Scheduler available?** Discover ChatGPT's native scheduled-task tool and its task lookup. None → record "Schedule the recurring Noibu reports" as a to-do for the user and go to Step 5.
-2. **Already scheduled?** List existing tasks and match them by workflow and domain (not only by title).
-   - All six exist → "Your Noibu reports are already scheduled (<which run when>), so we're moving on." Go to Step 5.
-   - Some exist → create only the missing ones, and name the existing ones in the confirmation. Never create a duplicate; preserve a paused task's state.
-3. **Confirm once** (the times need the user's timezone): one question, "I'll schedule your Noibu reports to run on their own and show up in ChatGPT: checkout, product, traffic segments and technical health every Monday at 9:00, a store pulse every day at 9:00, and A/B test ideas every Monday at 10:00, all <timezone>." Use the timezone the session reports; if none, ask for their city in the same question. Options "Sounds good" ("Set them up"), "Change the times" ("Pick different days or times"), "Skip for now" ("Add it to the to-do list").
+2. **Already scheduled?** Before explaining anything, list existing tasks and match them by workflow and domain (not only by title).
+   - All six exist → "Your Noibu reports are already scheduled (<which run when>), so we're moving on." Go to Step 5, with no explanation or question.
+   - Some exist → explain and ask only about the missing ones, and name the existing ones in the confirmation. Never create a duplicate; preserve a paused task's state.
+3. **Explain, then ask.** The user hasn't heard of these reports yet, so before creating anything, say in plain words what they get and why. Send this as one short message (fill in the timezone; say "Mondays" and "every day", no skill names):
+
+   > Next, I'll schedule your Noibu reports, so Noibu's findings come to you without you having to ask. They show up here in ChatGPT, and all times are <timezone>.
+   > - **Store pulse** (every day, 9 AM): a quick read on how your store did yesterday.
+   > - **Checkout** (Mondays, 9 AM): where shoppers drop out of checkout, and why.
+   > - **Products** (Mondays, 9 AM): products that get looked at but don't sell.
+   > - **Shoppers** (Mondays, 9 AM): which channels, devices and countries buy the most and the least.
+   > - **Site health** (Mondays, 9 AM): errors and slow pages that cost you sales, and how to fix them.
+   > - **A/B test ideas** (Mondays, 10 AM): the tests most likely to lift sales, from your own data.
+
+   Use the timezone the session reports; if it reports none, end the question with "What city are you in, so they run at your local time?" Then one question, "Set up these six reports at these times?", options "Set them all up" ("I'll create all six"), "Only the daily store pulse" ("Just the 9 AM daily report"), "Skip for now" ("Add it to the to-do list"). A different time typed in (e.g. "8 AM") → use it for every report (A/B test ideas an hour later). Any other typed answer (e.g. which reports) → schedule just those. "Skip for now" → record "Schedule the recurring Noibu reports" as a to-do for the user and go to Step 5.
 4. **Create one task per report**, delivered in ChatGPT only (no email, Slack or Notion unless the user asks; that goes through the [connected delivery](../querying-noibu-data/references/scheduling-delivery.md) flow), with the Noibu connection bound through the scheduler's supported controls:
 
    | Report | When | Task title |
@@ -91,7 +105,8 @@ The reports run on their own from here on, so set them up early. They don't wait
    > Use the Noibu plugin to run the [report] for [domain] (domain UUID [uuid]) as a scheduled, unattended run, comparing the latest period with the one before it. First call `noibu_get_business_context` with that UUID and use it to judge what matters for this business; if it's empty, carry on without it. Put the report in this task's ChatGPT output only: no email, Slack or Notion delivery, no questions, and no writes (no A/B drafts, PRs, tickets, issue changes, context saves or Site writes).
 
    For A/B test opportunities, add "Cover all goals and use analytics-only validation unless a browser is available."
-5. **Confirm** in one or two lines from the scheduler's results: which reports run when (the real saved times and timezone) and that results appear in ChatGPT. A task the scheduler refused (for example a task limit) → say which and record it as a to-do for the user. Don't claim a report ran; only that the task is saved.
+5. **Exact times.** Schedule each report at exactly the time in the table (or the time they chose), in their timezone: don't move it a few minutes earlier and don't use the current time. After creating them, read the saved schedules back; any that differ → fix them with the scheduler's update.
+6. **Confirm** in one line from the scheduler's results which reports run when (the real saved times). A task the scheduler refused (for example a task limit) → say which and record it as a to-do for the user. Don't claim a report ran; only that the task is saved.
 
 ## Step 5 · Connect the codebase
 
@@ -103,14 +118,12 @@ Read [connecting the code host](references/connect-codebase.md) for the host the
    - Otherwise ask the code-host question ([questions and check-ins](references/questions.md)).
 3. **Connect the one they pick, straight away,** by running its section end to end. Don't describe the steps first; do them, stopping only for the clicks and approvals named there.
 4. **Pick the repo.** If the business context or a URL earlier in the chat identifies it, confirm it in one line. Otherwise search or list what the app can see and ask which repo holds the storefront code for <domain> (up to three likely repos plus a typed answer). App confirmed connected but no tools in this chat → ask the same question with likely names from the business context, and the typed answer for `owner/name` (Bitbucket: `workspace/repo`). Record it.
-5. **"I'm not sure" or something else** (GitLab, self-hosted, no repo, an agency holds the code). Nothing here is a dead end:
-   - Check the business context once more. If it names a supported host, confirm in one line and go to item 3.
-   - **Shopify store with no repo** (the theme is edited in Shopify): "Your theme is edited directly in Shopify, so code changes will go through the theme path from Step 3." Record "Release events: no pipeline to report from" as a to-do for their developer, skip Step 6 and go to Step 7.
-   - **Anything else:** say this setup can't connect that host yet, record "Connect the code host (<what they said>)" as a to-do with its owner (their developer or agency), skip Step 6 and go to Step 7.
+5. **"Skip"** (no repo, they don't know, or later). Connecting code is optional: say in one line "No problem: your Noibu reports work without it, and you can connect your code any time." Shopify store whose theme path from Step 3 isn't none → add "Theme changes go through Shopify." (or "…through Noibu."). Record the code host and release reporting as **skipped (optional)**, not as to-dos, skip Step 6 and go to Step 7.
+6. **Something else typed in** (GitLab, self-hosted, an agency holds the code): check the business context once more; if it names a supported host, confirm in one line and go to item 3. Otherwise say this setup can't connect that host yet, record "Connect the code host (<what they said>)" as a to-do with its owner (their developer or agency), skip Step 6 and go to Step 7.
 
 ## Step 6 · Set up release event reporting
 
-Release events tell Noibu when code shipped, so errors and conversion changes can be lined up against deploys. Set this up on the host from Step 5 (Step 5 ended in a to-do → skip this step).
+Release events tell Noibu when code shipped, so errors and conversion changes can be lined up against deploys. Set this up on the host from Step 5 (Step 5 ended with the code host skipped or as a to-do → skip this step).
 
 1. **Already set up?** Look for an existing Noibu release step in the repo (`.github/workflows/*`, `bitbucket-pipelines.yml` or an Azure pipeline YAML mentioning `webhook.noibu.com`) and call `noibu_list_releases` for the domain UUID. A workflow exists and releases are arriving → say so in one line and go to Step 7.
 2. **Run the host's reference end to end yourself**, and only that one: [GitHub](references/release-github.md), [Bitbucket](references/release-bitbucket.md), [Azure DevOps](references/release-ado.md). The user signs in to the host in the browser if needed (checked first, before access), confirms the proposed details with one click, and approves the merge and first run; you write the file, open the PR, register or enable the pipeline, run it and confirm the release reached Noibu.
@@ -146,8 +159,8 @@ Re-check each item live (don't rely on what an earlier step said) and report one
 - **Shopify** (Shopify domains only): the app reads the matching shop, or connected, or no Shopify app available.
 - **Theme changes** (Shopify domains only), by Step 3's path: Shopify app → ✅ "Theme changes go through Shopify." (don't check or mention Noibu's backup tools); Noibu theme tools → ✅ if `noibu_list_store_themes` lists themes; none → ⚠️ with the Noibu-contact to-do.
 - **Recurring reports:** Step 4's tasks exist with the right titles, times and timezone.
-- **Code host:** the proving read passes and the repo is visible, or connected with the repo they named, or the to-do.
-- **Release reporting:** the PR or pipeline link, its state (open / merged / registered), and whether `noibu_list_releases` shows a release yet; or the to-do.
+- **Code host:** the proving read passes and the repo is visible, or connected with the repo they named, or the to-do; or "skipped (optional)" with no ⚠️.
+- **Release reporting:** the PR or pipeline link, its state (open / merged / registered), and whether `noibu_list_releases` shows a release yet; or the to-do; or "skipped (optional)" with no ⚠️ when the code host was skipped.
 - **Business context saved in Noibu:** `noibu_get_business_context` returns non-empty content; skipped or nothing saved → ⚠️ with the to-do.
 - **Noibu project:** created, or the to-do.
 

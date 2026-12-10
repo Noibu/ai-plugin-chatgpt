@@ -18,10 +18,12 @@ Use the domain **UUID** from Step 2 (not the `numId`). Only if missing: resolve 
 ## 2. Confirm the details (one click)
 
 Work out defaults instead of asking: the repo from Step 5; the trigger branch = the repo's default branch (`main` if you can't tell); the component = `frontend` (or what the business context or repo name suggests, e.g. `checkout`); a pull request. Then one question:
-- question: "I'll report every push to <branch> in <repo> to Noibu as a <component> release, through a pull request you can review. Each push counts as a successful release, not a verified deploy."
-- options: "Sounds good" ("Set it up") and "Change something" ("Branch, label, or commit directly")
+- Say why first, in one line of chat: "Next, Noibu should know whenever your site gets an update. Then, if errors spike or sales dip, you can see straight away whether an update caused it."
+- question: "To turn this on, I'll add one small file to <repo>. It's a one-time change your team can review before it goes in. After that, every update your team ships is logged in Noibu automatically."
+- options: "Sounds good" ("Set it up") and "Change something" ("Which branch, the label, or skip the review")
+- Keep the words the user reads plain: no "push", "main", "pipeline", "webhook", "release event" or "pull request" in the message or the question. Name the branch only if it isn't the repo's default.
 
-"Sounds good" → go ahead with no more questions. "Change something" → ask only for what they want changed, in one message, then go ahead.
+"Sounds good" → go ahead with no more questions. "Change something" → ask only for what they want changed, in one message, then go ahead. (If they ask: every update to the branch is logged as a successful release; Noibu doesn't check that the deploy itself succeeded.)
 
 ## 3. Add the workflow
 
@@ -78,9 +80,9 @@ Before inserting it, validate the YAML with a parser where you can run code, and
 
 ## 5. Merge and verify
 
-1. Share the PR link in one line, then ask: "Merge the Noibu release workflow into <branch>?" with "Merge it for me" / "I'll review and merge it myself".
-   - **Merge it for me** → merge in the browser (or with the app, if it can), subject to branch protection. A required review you can't give → say who needs to approve, record it for Step 8, and continue with Step 7.
-   - **I'll merge it myself** → continue with Step 7; re-check the PR in Step 8.
+1. Share the link in one line ("Here's the one-time change for your team to review: <PR link>"), then ask: "Add the one-time Noibu change to <repo> now?" with "Add it now" ("I'll merge it for you") / "My team will review it" ("Merge it when you're ready").
+   - **Add it now** → merge in the browser (or with the app, if it can), subject to branch protection. A required review you can't give → say who needs to approve, record it for Step 8, and continue with Step 7.
+   - **My team will review it** → continue with Step 7; re-check the PR in Step 8.
    - **Direct commit** was chosen → nothing to merge.
 2. Once merged, the merge push is the first release. Watch the "Noibu release event" run on the repo's **Actions** page (or the app's workflow-run reads) until it finishes.
    - Green → call `noibu_list_releases` for the domain UUID and confirm an entry with the component, status success, title `<repo> release <run number>` and the commit SHA as version. Report it in one line.
