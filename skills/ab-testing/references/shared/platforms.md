@@ -5,7 +5,7 @@ keep (those classify errors and locate accessibility fixes; this one
 locates test surfaces and deployment proof). Identify the platform from
 the code tree when one is connected (the tree is the truth about what the
 developer edits) and from `noibu_get_domain`'s `siteType` or the
-walkthrough's `read_home.platform` otherwise.
+site read's `read_home.platform` otherwise.
 
 Three questions per platform, because three different skills ask them: the
 skill that writes variation code asks where a surface is rendered; a
@@ -23,7 +23,7 @@ orchestrator asks how to prove the change is live before a test starts.
 | Custom / other | grep the tree first for the recorded selectors and copy; ask the user for the file only if grep finds nothing | A staging or preview URL the merchant provides | Fetch the served asset and look for the flag key; when no served asset can be fetched, a human attests that the deploy is live, and the test is not started on an assumption |
 
 How the flag script loads: on every platform the SDK pattern is the same
-(`references/shared/noibu-feature-flag-sdk.md`); what differs is where the
+([the SDK reference](noibu-feature-flag-sdk.md)); what differs is where the
 helper is enqueued so it runs before first paint for above-the-fold
 changes (Shopify: `layout/theme.liquid` head or the top of the theme's main
 script; SFCC: the `htmlHead` hook; Magento: a `requirejs-config.js` or
@@ -32,7 +32,7 @@ WooCommerce: `wp_enqueue_script` with a head placement).
 
 Proof of life is the property that matters: a test started before its
 code is live buckets visitors into a variation they cannot see
-(`querying-noibu-data/references/ab-tests.md`, "assigned without
+([A/B results reference](../../../querying-noibu-data/references/ab-tests.md), "assigned without
 rendering"). Shopify is the only platform where a skill can verify this
 mechanically through an API it can reach; everywhere else the column above
 describes the fetch to make and, failing that, the human attestation to

@@ -1,31 +1,41 @@
 # The cart path (checkout goals and "All goals")
 
-Read with the goal's own file when the goal has a cart path (`references/site-validation.md`, "Which files each goal reads"). It adds one in-stock item to the cart, reads the cart, and removes the item again. That is the most the site read ever changes on a store; it is reverted in the same message and disclosed in a caveat line.
+Read with the goal's own file when the goal has a cart path ([what each goal reads](../finder/site-read.md)). The cart path adds one in-stock item to the cart, reads the cart, and puts the cart back exactly as it was. That is the most the site read ever changes on a store.
 
-## The calls (Batch B, after the collection call when there is one)
+## When it runs
 
-One `browser_batch` call per item, in this order, in the one message:
+- In an attended run with a checkout-starts or checkout-completes goal, or All goals. It runs without asking first, and a `caveats` line discloses it.
+- Never in a scheduled or unattended run: nobody is there to see a problem. The cart is then described from the click data alone, and a `caveats` line says the cart was not read.
+- The cart is restored line by line. It is never cleared: the browser may be the person's own, with their own items in the cart.
 
-1. Product page: `navigate` product URL → wait 3 → `pdp_cart.js` + 8 chunk items (`read_pdp`, then `add_to_cart`).
-2. Cart: `navigate` cart URL → wait 3 → `read_cart.js` + chunks.
-3. Checkout entry, for a checkout-completes goal only: `references/goals/checkout-completes.md`.
-4. Clear *(cart path only, always last, and always written even when an earlier call may fail)*: `navigate` cart URL → wait 2 → `clear_cart` + chunks → *(off Shopify, when `clear_cart` returned a `verify` note: `navigate` cart URL → wait 2 → `clear_cart` again, which then only reads)*.
+## Scripted, in order
 
-Because the clear is its own call, the cart is emptied even when the read before it fails.
+1. **Product page:** `pdp_cart.js` (`read_pdp`, then `add_to_cart`). Before adding, `add_to_cart` records every cart line's quantity in the tab's session storage and returns the record as `cartSnapshot`. If it can't read the cart or keep the record, it adds nothing and says why.
+2. **Cart:** go to the cart URL and run `read_cart.js`.
+3. **Checkout entry,** for a checkout-completes goal only: [that goal's file](checkout-completes.md). Then return to the cart URL.
+4. **Restore, always last, and always run once an add was attempted,** even when a step before it failed: in the same tab, on the store's own origin, run `restore_cart.js`. It sets each line back to its recorded quantity, removes a line that wasn't there before, re-reads the cart and reports `restored: true` or what differs. With no record it changes nothing.
 
-| Stage | Run on | Returns |
-| --- | --- | --- |
-| `add_to_cart` (in `pdp_cart.js`; alone as `add_to_cart.js` for a fix-up or a borrowed-element capture) | the product page (**cart and checkout goals, "all goals"**) | clicks the real add-to-cart control, verifies via `/cart.js` (Shopify) or badge/drawer, falls back to `/cart/add.js`, and reads whatever opened (drawer text, free-shipping progress, checkout CTA) |
-| `read_cart.js` | the cart page (or drawer) with one item in it | page vs drawer, items, shipping messages verbatim, free-shipping progress, promo field (visible or behind a toggle), estimator, checkout CTA, express pay, upsells, notes/gift/trust extras, remove control, selectors + containers |
-| `clear_cart.js` | the cart page, last | removes what was added: Shopify `/cart/clear.js` and verifies via `/cart.js`; otherwise fetches or clicks the remove control and re-reads the cart; its `verify` field says when a reload and a second `clear_cart` (which then only reads) are needed |
+Use one tab for the whole path. The record lives in that tab's session storage for the store's origin, so a new tab or another host can't restore.
 
-`add_to_cart` picks an in-stock option itself when the CTA is gated ("Select Size"), clicks the real control, and falls back to `/cart/add.js` with an available variant when the click does not register; `cartNow` names what is actually in the cart, so a wrong item cannot go unnoticed. Some stores redirect `/cart` to a drawer over another page; `read_cart` reads the drawer and says so in `surface`. Adding and removing one item is the maximum state-changing action; it happens only on cart and checkout goals and "all goals", it is reverted in the same message, and it is disclosed in a caveat line.
+Off Shopify, the scripts can't restore an arbitrary cart exactly. `add_to_cart` therefore adds only when it can confirm the cart is empty, and `restore_cart` removes that one line and confirms the cart is empty again. When the cart can't be confirmed empty, nothing is added and `reason` says so.
 
-## Fix-ups on the cart path
+Record the outcome in `walkthrough.json` `meta.cartState`.
 
-These add to the fix-up rule in `references/site-validation.md` (one fix-up call per surface, all in one message):
+## Viewed (no script execution)
 
-- The product-page call was lost to a timeout: do not add again. The item is usually in the cart, so the fix-up is `read_cart.js` then the clear call, and `cartNow` or `itemsInCart` says what was added.
-- `add_to_cart` came back `[BLOCKED: ...]`: the cart read's `itemsInCart` is the confirmation.
-- The site navigated on its own during the add (a theme that redirects to the cart): on the cart, the item is usually there already.
-- `add_to_cart` returned `added: false`: the fix-up runs `add_to_cart.js` alone (`Read` it then; never the bundle again, which would re-read the page for nothing). `added: false` twice (once in the batch, once in the fix-up): stop, describe the cart from `read_cart` on the empty cart and from click data, and say so on the page.
+Without scripts an exact restore can't be guaranteed, so the rule is stricter:
+
+1. Open the cart first. **If it holds anything, add nothing.** Describe the cart from what is visible and from the click data, and say in a `caveats` line that the cart held items so nothing was added.
+2. If the cart is empty: on the product page use the page's own add-to-cart control once, view the cart, and (for a checkout-completes goal) the first checkout step.
+3. Remove the item with the cart's own remove control, and look at the cart again to confirm it is empty.
+
+## When something goes wrong
+
+- **A result was lost** (a timeout, or the page navigated on its own during the add): don't add again. The item is usually in the cart. Read the cart, then restore.
+- **`added: false`:** run `add_to_cart.js` alone once more. If it is false again, stop the cart path, run the restore anyway, and describe the cart from the click data.
+- **`add_to_cart` refused because an earlier record is still stored:** run `restore_cart.js` first, then start the path again.
+- **The cart was not restored** (`restored: false`, or the item is still visible after a viewed removal): try the restore once more. If it still differs, tell the person in one line what is in the cart that wasn't before, and repeat it in a `caveats` line. Never clear the cart to fix it.
+
+## Disclosure
+
+When an item was added, one `caveats` line says so: one item was added to the cart to read it, and the cart was put back as it was (or what could not be put back). The add shows up in the store's analytics. Walking to the first checkout step can trigger the store's abandoned-checkout message to a signed-in shopper; the path enters nothing and places no order.

@@ -112,7 +112,7 @@ def setup_variations(spec: dict) -> str:
     return f"A: Original (control) · {names}, split equally" if names else ""
 
 
-def dev_notes_from_spec(spec: dict, capture: dict, base_notes: str | None = None) -> str:
+def dev_notes_from_spec(spec: dict, capture: dict, base_notes=None) -> str:
     """1 to 3 sentences: what the developer builds, from the confirmed design."""
     out = []
     for v in _variations(spec):
@@ -127,7 +127,7 @@ def dev_notes_from_spec(spec: dict, capture: dict, base_notes: str | None = None
             elif c.get("type") == "insert-block":
                 out.append(f"Insert the {c.get('kind', 'text')} row next to the {_block_label(capture, c.get('anchorId'))} behind the flag, styled with the theme's own tokens.")
             elif c.get("type") == "custom":
-                out.append(f"Build {(c.get('describe') or 'the variation').rstrip('.').lower()} behind the flag, in the theme's own components and styles; the prototype's markup and script are a reference for the behavior, not code to paste.")
+                out.append(f"Build this behind the flag, in the theme's own components and styles: {(c.get('describe') or 'the variation as the prototype shows it').rstrip('.')}. The prototype's markup and script are a reference for the behavior, not code to paste.")
             elif c.get("type") == "replace-copy":
                 out.append("Change the label behind the flag; keep the element, its handlers and its analytics as they are.")
     seen, notes = set(), []
@@ -149,7 +149,8 @@ def build_summary(test: dict, spec: dict, capture: dict, ctx: dict) -> dict:
     if origin == "user" and not ctx.get("draftId"):
         traffic = "Measured when the test is drafted in Noibu"
     variations = setup_variations(spec) if spec else setup.get("variations", "")
-    rows = [["Title", setup.get("title") or test.get("title", "")],
+    title = test.get("title") or setup.get("title") or (test.get("createInput") or {}).get("title") or ""
+    rows = [["Title", setup.get("title") or title],
             ["Hypothesis", setup.get("hypothesis", "")],
             ["Goal", ctx.get("goal") or ""],
             ["Success metric", setup.get("successMetric", "")],
@@ -162,7 +163,7 @@ def build_summary(test: dict, spec: dict, capture: dict, ctx: dict) -> dict:
     return {
         "origin": "finder" if show_why else ("draft" if origin == "draft" else "user"),
         "domain": ctx.get("domain", ""),
-        "title": test.get("title", ""),
+        "title": title,
         "what": what,
         "why": test.get("why") if show_why else None,
         "evidence": evidence[:4] if show_why else [],
@@ -173,14 +174,16 @@ def build_summary(test: dict, spec: dict, capture: dict, ctx: dict) -> dict:
         "codeRefs": ctx.get("codeRefs") or [],
         "caveats": ctx.get("caveats") or ["A prototype of the idea on a simulated page. Nothing here is connected to the live store."],
         "captureLine": ctx.get("captureLine", ""),
-        "builtFrom": ctx.get("builtFrom", "Built from screenshots of the live page, not from your code."),
+        "builtFrom": ctx.get("builtFrom", ""),
     }
 
 
 if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
     d = Path(sys.argv[1])
-    test = json.loads((d / "test.json").read_text())
-    spec = json.loads((d / "prototype-spec.json").read_text())
-    cap = json.loads((d / "capture.json").read_text())
-    ctx = json.loads((d / "context.json").read_text())
+
+    def _load(name):
+        return json.loads((d / name).read_text()) if (d / name).exists() else {}
+    test, spec, cap, ctx = _load("test.json"), _load("prototype-spec.json"), _load("capture.json"), _load("context.json")
     print(json.dumps(build_summary(test, spec, cap, ctx), indent=2, ensure_ascii=False))

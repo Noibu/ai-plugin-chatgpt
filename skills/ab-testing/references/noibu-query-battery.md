@@ -1,8 +1,9 @@
 # Noibu query battery (lean, two batches)
 
 Run against the resolved domain UUID over the analysis window (default: last
-30 full days). Four small readiness reads first (Block 2), then exactly two
-batches; every query inside a batch runs in parallel. Every query needs `orderBy` inside `queryInput`, and each query's
+30 full days). Four small readiness reads first, then exactly two
+batches; the queries inside a batch don't depend on each other, so make
+them together when the session allows. Every query needs `orderBy` inside `queryInput`, and each query's
 measures must be unique by (target, measureFunc) — duplicates are silently
 dropped. Always pass a specific `rationale`.
 
@@ -49,10 +50,11 @@ Each battery entry below ends with its `queryInput` in this shape; the
 envelope is the same for all of them. A schema error costs a round trip
 and, worse, tempts a load of the 30k-token tool schema: copy the shape.
 
-## Readiness (Block 2, one message, four parallel reads; decides whether the battery runs)
+## Readiness (four small reads; decides whether the battery runs)
 
-These are reads, not a batch: each returns a handful of rows. `references/finder/goal-and-readiness.md`
-Block 2 says what each outcome means; this section says what to call.
+These are reads, not a batch: each returns a handful of rows.
+[Goal and readiness](finder/goal-and-readiness.md) says what each outcome
+means; this section says what to call.
 
 - **R1 Data connection** — `noibu_check_data_connection` with the domain
   UUID. `isReceivingData: false` ends the run.
@@ -81,7 +83,7 @@ Block 2 says what each outcome means; this section says what to call.
    MEDIAN(CHECKOUT_COMPLETE_TOTAL_VALUE).
    **Country sibling, same message:** the same measures groupBy
    COUNTRY_CODE, orderBy COUNT desc, limit 10. Two jobs: it is the
-   multi-market signal (`references/finder/phases.md`, "Multi-market stores": two or more
+   multi-market signal ([phases](finder/phases.md), "Multi-market stores": two or more
    countries above about 10% of sessions with conversion rates that
    differ severalfold), and it exposes a blank-country row that carries
    real volume at near-zero conversion, which is excluded from every
@@ -119,7 +121,7 @@ Block 2 says what each outcome means; this section says what to call.
    it. This replaces the old separate top-pages and scroll-reach queries
    and the mobile scrollmap; do not run those. The top `/collections/`
    and `/products/` URLs in the mobile list are also the pages the site
-   read's Batch B visits (`references/site-validation.md`).
+   read visits ([site read](finder/site-read.md)).
    `{"measures":[{"aggregate":{"measureFunc":"COUNT","target":{"field":"PAGE_VISIT_ID"},"measureAlias":"visits"}},{"predefined":{"measure":"ADD_TO_CART_RATE","measureAlias":"atc"}},{"predefined":{"measure":"CONVERSION_RATE","measureAlias":"cr"}},{"aggregate":{"measureFunc":"MEDIAN","target":{"field":"PAGE_VISIT_DURATION"},"measureAlias":"dur"}},{"aggregate":{"measureFunc":"QUANTILES","target":{"field":"MAX_SCROLL_DEPTH_RATIO"},"measureAlias":"scroll"}},{"aggregate":{"measureFunc":"MEDIAN","target":{"field":"MAX_PAGE_HEIGHT"},"measureAlias":"height"}},{"aggregate":{"measureFunc":"MEDIAN","target":{"field":"VIEWPORT_HEIGHT"},"measureAlias":"vh"}},{"aggregate":{"measureFunc":"SUM","target":{"field":"IS_EXIT_PAGE"},"measureAlias":"exits"}}],"filters":[{"fieldFilter":{"fieldName":"DEVICE_TYPE","operator":"IS_ANY_OF","comparisonValues":["MOBILE"]}}],"groupBy":{"fieldSegments":["URL"]},"orderBy":{"measureAlias":"visits","direction":"DESCENDING"},"limit":25}`
    (desktop: the same with `["DESKTOP"]`)
 6. **Priority errors** — `noibu_list_priority_errors`, `days:
@@ -169,7 +171,7 @@ Block 2 says what each outcome means; this section says what to call.
       `{"measures":[{"aggregate":{"measureFunc":"COUNT","target":{"field":"PAGE_VISIT_ID"},"measureAlias":"visits"}},{"aggregate":{"measureFunc":"QUANTILE_75","target":{"field":"LCP"},"measureAlias":"lcp"}},{"aggregate":{"measureFunc":"QUANTILE_75","target":{"field":"INP"},"measureAlias":"inp"}},{"aggregate":{"measureFunc":"QUANTILE_75","target":{"field":"CLS"},"measureAlias":"cls"}}],"filters":[{"fieldFilter":{"fieldName":"DEVICE_TYPE","operator":"IS_ANY_OF","comparisonValues":["MOBILE"]}},{"fieldFilter":{"fieldName":"URL","operator":"IS_ANY_OF","comparisonValues":["/","/collections/<top>","/products/<top>"]}}],"groupBy":{"fieldSegments":["URL"]},"orderBy":{"measureAlias":"visits","direction":"DESCENDING"},"limit":10}`
     - **Landing bounce** (bounce-rate goal only) and **Search cohort**
       (page-views goals): their text and `queryInput` are in
-      `references/goals/bounce-rate.md` and `references/goals/page-views.md`.
+      [the bounce-rate goal](goals/bounce-rate.md) and [the page-views goal](goals/page-views.md).
     - **Existing tests** — `noibu_list_ab_tests` for the domain, no status
       filter, once per run, inside Batch 2. Any RUNNING or DRAFT test on a
       candidate's surface becomes that card's overlap line; a STOPPED test
@@ -180,8 +182,8 @@ Block 2 says what each outcome means; this section says what to call.
 
 The battery is the same for every goal; what changes is which numbers
 decide candidates and which optional query earns its place. That is in
-the goal's own file under `references/goals/` (the index is in
-`references/site-validation.md`, "Which files each goal reads"): read it
+the goal's own file under `goals/` (the index is in the
+[site read](finder/site-read.md), "What each goal reads"): read it
 with the goal in front of you, so the candidates you carry forward act on
 the goal's metric and not on whatever gap happened to be largest.
 
@@ -194,7 +196,7 @@ already counts its event.
 
 The page never states a duration, a sample size or an expected lift: the
 product computes "About N days to reach a verdict" from real traffic once a
-draft exists, and its gates (per `querying-noibu-data/references/ab-tests.md`:
+draft exists, and its gates (per [the A/B results reference](../../querying-noibu-data/references/ab-tests.md):
 500 sessions and 25 conversions per variation, and 7 days, before anything
 is compared) are the only ones that count. What the card states instead is
 the measured weekly volume of the event the success metric counts, inside

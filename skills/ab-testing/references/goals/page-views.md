@@ -1,6 +1,6 @@
 # Goal: Increase page views (product pages, collection pages, or one page)
 
-Read in the readiness message, once this is the goal (`references/site-validation.md`, "Which files each goal reads"). Query numbers are the battery's (`references/noibu-query-battery.md`).
+Read once this is the goal ([what each goal reads](../finder/site-read.md)). Query numbers are [the battery's](../noibu-query-battery.md).
 
 ## Product page views (Viewed page: page group Product)
 
@@ -8,7 +8,7 @@ Read in the readiness message, once this is the goal (`references/site-validatio
 
 **Optional query in Batch 2.** Search cohort (below).
 
-**Site read (Batch B).** Scripts: `read_collection.js`. Top collection page by visits → `read_collection.js`. Add `read_pdp.js` on the top product page when #5 shows product pages as exits.
+**Site read.** The top collection page by visits (script: `read_collection.js`). Add the top product page (script: `read_pdp.js`) when #5 shows product pages as exits.
 
 ## Collection page views (Viewed page: page group Collection)
 
@@ -16,7 +16,7 @@ Read in the readiness message, once this is the goal (`references/site-validatio
 
 **Optional query in Batch 2.** Search cohort (below).
 
-**Site read (Batch B).** Scripts: `read_collection.js`. Top collection page by visits → `read_collection.js`.
+**Site read.** The top collection page by visits (script: `read_collection.js`).
 
 ## Viewed page: \<URL\>
 
@@ -24,7 +24,7 @@ Read in the readiness message, once this is the goal (`references/site-validatio
 
 **Optional query in Batch 2.** None.
 
-**Site read (Batch B).** One call on that URL with the script that fits it: `read_pdp.js` for a product, `read_collection.js` for a listing, otherwise one `find` for the element the goal is about.
+**Site read.** That URL, with the script that fits it (`read_pdp.js` for a product, `read_collection.js` for a listing); for any other page, look at it in the browser for the element the goal is about.
 
 ## The search cohort query
 

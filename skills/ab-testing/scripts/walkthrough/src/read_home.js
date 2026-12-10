@@ -1,7 +1,6 @@
 // STAGE read_home — one read of the homepage: platform + storefront (incl. market routing), third-party testing tools, announcement bar,
 // hero, search, below-the-fold sections, policy links, cart URL, selectors, and a mid-priced
 // in-stock product as the fallback for the cart path when the data names no product page.
-// Returns chunk 1 of a JSON string; the batch reads chunks 2-4 from window.__nw.
 const out = { url: location.href, platform: platform(), storefront: {}, testingTools: [], announcementBar: null, hero: {}, search: {}, pageHeightPx: document.documentElement.scrollHeight, foldPx: window.innerHeight, sectionsBelowFold: [], policyLinks: [], cartUrl: null, product: null, selectors: {}, overlays: null };
 out.overlays = await dismissOverlays();
 const path = (u) => { try { const a = new URL(u, location.origin); return a.origin === location.origin ? a.pathname : a.origin + a.pathname; } catch (e) { return null; } };

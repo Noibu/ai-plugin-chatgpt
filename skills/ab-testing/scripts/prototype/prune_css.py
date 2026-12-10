@@ -4,10 +4,11 @@
 Usage:
   python prune_css.py <prototype-dir> <theme.css> [<more.css> ...]
 
-Dependency-free fallback for prune_css.mjs (which uses Chromium's CSS coverage and is more exact
-when Playwright is available). Keeps a rule when every class, id and custom-element name in at
-least one of its selectors appears in built/*.html; keeps @font-face only for families the kept
-rules use, and drops @keyframes nothing references. Writes built/styles.css and prints its size.
+Standard library only. Keeps a rule when every class, id and custom-element name in at least one
+of its selectors appears in built/*.html, keeps the other at-rules as they are, and drops
+@keyframes nothing references. Writes built/styles.css and prints its size. build_prototype.py
+removes whatever would load from the network (@font-face files, url() to a host) when it scopes
+the stylesheet, so nothing needs removing by hand here.
 """
 import re
 import sys

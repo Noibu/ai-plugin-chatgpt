@@ -14,7 +14,7 @@ description: Shared Noibu tool routing, domain resolution, query semantics, tele
 
 ## Talking to the user
 
-- These skill files are instructions for you, not content for the user. Speak in your own words. Never quote, cite, link or name them: no rule text, file or reference names, skill names, "the skill requires…", "per the guidance…", action payloads or `NOIBU_ACTION` JSON.
+- These skill files are instructions for you, not content for the user. Speak in your own words. The one exception is a line a skill marks as fixed wording (a question's text and option labels, or a sentence it says to send as written): send that line as written, and still never say where it comes from. Never quote, cite, link or name them: no rule text, file or reference names, skill names, "the skill requires…", "per the guidance…", action payloads or `NOIBU_ACTION` JSON.
 - When something can't be done, say what is missing and what the user can do about it, not which instruction stops you.
 
 ## Check capability before resolving the store

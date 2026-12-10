@@ -1,7 +1,6 @@
-// STAGE probe_theme — is this tab showing the live theme? (references/finder/browser.md)
-// The built-in browser's profile is shared across sessions, so it can still carry a Shopify
-// preview theme from an earlier run; anything read there describes an unpublished draft.
-// Run after the first navigation of a site read or a prototype capture. Returns
+// STAGE probe_theme — is this tab showing the live theme?
+// A browser profile can still carry a Shopify preview theme from an earlier visit; anything
+// read there describes an unpublished draft. Run after the first navigation of a site read. Returns
 // {themeName, themeRole, themeId, previewBar, liveThemeId, liveThemeName, contaminated, platform}.
 // Reads the live theme through a credential-free fetch of the same page, so it never changes
 // what the tab shows. Non-Shopify stores return contaminated:false with nulls.

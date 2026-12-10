@@ -3,7 +3,6 @@
 // returns, per page, the sentences that state thresholds, fees, delivery times, return
 // windows, and conditions, verbatim. Tries Shopify's canonical policy URLs first, then
 // footer links whose text mentions shipping, returns, FAQ, or help (same origin only).
-// Returns chunk 1 of a JSON string; the batch reads chunks 2-4 from window.__nw.
 const out = { pages: [], offSiteLinks: [], notes: [] };
 const shop = platform() === 'shopify';
 const urls = [];
@@ -38,5 +37,5 @@ for (const { url, why } of urls.slice(0, 4)) {
     out.pages.push({ url: url.replace(location.origin, ''), why, status: r.status, title, notFound, chars: raw.length, opening: raw.slice(0, 140), highlights });
   } catch (e) { out.pages.push({ url: url.replace(location.origin, ''), why, error: String(e && e.message || e) }); }
 }
-if (!out.pages.some((p) => !p.notFound && !p.error)) out.notes.push('no policy page readable by fetch; navigate to a footer link and use get_page_text');
+if (!out.pages.some((p) => !p.notFound && !p.error)) out.notes.push('no policy page could be read by fetch; open a footer policy link and read that page instead');
 return emit(out);

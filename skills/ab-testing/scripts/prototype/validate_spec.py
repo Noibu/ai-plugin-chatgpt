@@ -10,11 +10,14 @@ page and every version is logged and restorable.
   python validate_spec.py restore  <dir> <N>                 (restore version N as a new version)
   python validate_spec.py undo     <dir>                     (restore the previous version as a new version)
   python validate_spec.py confirm  <dir>                     (confirmed: true, writes spec-final.json)
-  python validate_spec.py selftest                           (unit tests for edit-engine-tests.md)
+  python validate_spec.py selftest                           (the script's own unit tests)
 
-<dir> is the prototype folder (prototype/<rank>/): it holds prototype-spec.json, capture.json,
-state.json and spec-history/. seed.json: {"testRank", "origin", "surface", "viewport",
-"variations": [...]}. ops.json: a list of typed patch ops (spec-schema.md, "Patch ops").
+<dir> is the prototype folder (prototype/<key>/, in the task's output folder): it holds
+prototype-spec.json, capture.json, state.json and spec-history/. seed.json: {"testRank", "origin",
+"surface", "viewport", "variations": [...]}; "viewport" is required: "mobile" or "desktop", the
+frame the prototype is shown in. A mobile design needs a composed page (capture.json
+"composedFrom"), because a browser screenshot is never shown in the phone frame. ops.json: a list of typed patch ops (spec-schema.md,
+"Patch ops"). Standard library only.
 
 Exit 0 and one line "ok v<n>: ..." on success. Exit 2 and one line "rejected: <reason>" when the
 spec breaks a rule; nothing is written then. The run turns the reason into plain words and offers
@@ -49,11 +52,16 @@ STICKY_SUB = {
 TRIGGERS = {"from-load", "after-buybox", "after-scroll-px", "after-scroll-pct", "cart-not-empty"}
 SCENARIO_ACTIONS = re.compile(r"^(add-to-cart|reset-cart|top|scroll:[\w-]+)$")
 JS_FORBIDDEN = re.compile(r"\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage|sessionStorage|indexedDB|eval|importScripts|postMessage|serviceWorker)\b"
-                          r"|\bFunction\s*\(|\bimport\s*\(|document\.cookie|window\.open|\blocation\b|\btop\.|\bparent\.|https?://", re.I)
+                          r"|(?-i:\bFunction\s*\()|\bimport\s*\(|document\.cookie|window\.open|\blocation\b|\btop\.|\bparent\.|https?://", re.I)
 HTML_UNSAFE = re.compile(r"<\s*(script|iframe|object|embed|form|link|meta|base)\b|javascript:|\son\w+\s*=|https?://|@import|url\(\s*[\"']?(?!data:)", re.I)
 MAX_CUSTOM = 60_000
 BRANDS = re.compile(r"\b(shop\s?pay|apple\s?pay|google\s?pay|g\s?pay|paypal|venmo|amazon\s?pay|klarna|afterpay|clearpay|affirm|sezzle|zip\s?pay|meta\s?pay|visa|mastercard|amex|american express|discover)\b", re.I)
 IMG_REF = re.compile(r"\{img:([\w./-]+)\}")
+# {crop:<shot>,x,y,w,h}: a region of a screenshot listed in capture.json, in that screenshot's own
+# pixels. The page builder draws it as a CSS crop of the embedded screenshot (components.md).
+CROP_ANY = re.compile(r"\{crop:([^}]*)\}")
+CROP_ARGS = re.compile(r"^([\w-]+),(\d+),(\d+),(\d+),(\d+)$")
+SHOT_IMG = re.compile(r"^([\w-]+)(?:,(\d+),(\d+),(\d+),(\d+))?$")
 SCARCITY = re.compile(r"\b(only\s+\d+\s+left|\d+\s+left\b|left in stock|low stock|limited (time|stock|edition)|hurry|last chance|"
                       r"selling (fast|out)|almost gone|ends (soon|today|tonight)|\d+\s+(people|shoppers|customers)\s+(are|have|bought|viewing))", re.I)
 FACTUAL = re.compile(r"(\bfree\b|\d+\s*%|%\s*off|\boff\b|\bsale\b|\bdiscount|\bsave\b|[$£€¥]\s?\d|\d+\s?(usd|cad|eur|gbp)\b|"
@@ -123,6 +131,35 @@ def cap_index(cap):
     return blocks, items, re.sub(r"\s+", " ", corpus).lower()
 
 
+def shot_ids(cap):
+    """Ids of the screenshots capture.json lists, mapped to their pixel size when plan_slices.py
+    has measured them (else None). An id is the file's name without its extension."""
+    cap = cap or {}
+    index = cap.get("shotIndex")
+    if isinstance(index, dict) and index:
+        return {k: (v.get("w"), v.get("h")) for k, v in index.items() if isinstance(v, dict)}
+    out = {}
+    files = [cap.get("headerShot")] + [x.get("file") for x in (cap.get("shots") or []) + (cap.get("borrowed") or []) if isinstance(x, dict)]
+    for f in files:
+        if isinstance(f, str) and f:
+            out[Path(f).stem] = None
+    return out
+
+
+def check_crop(shot, box, shots, where):
+    if shot not in shots:
+        known = ", ".join(sorted(shots)) or "none"
+        raise Reject(f"{where}: \"{shot}\" is not a screenshot listed in capture.json (listed: {known}); a crop can only show part of a screenshot that was taken")
+    size = shots[shot]
+    if box is None:
+        return
+    x, y, w, h = box
+    if w < 1 or h < 1:
+        raise Reject(f"{where}: the crop of \"{shot}\" needs a width and a height of at least 1 pixel")
+    if size and size[0] and size[1] and (x + w > size[0] or y + h > size[1]):
+        raise Reject(f"{where}: the crop {x},{y},{w},{h} runs outside screenshot \"{shot}\", which is {size[0]} by {size[1]} pixels")
+
+
 def check_copy(text, source, claim_check, corpus, where):
     if not isinstance(text, str) or not text.strip():
         raise Reject(f"{where}: the text is empty")
@@ -143,14 +180,27 @@ def check_copy(text, source, claim_check, corpus, where):
             raise Reject(f"{where}: \"{text}\" reads as a factual claim; ask the merchant once whether it is accurate and where it appears on the site, then pass claimCheck {{accurate, where}}")
 
 
+ROOT = {"schema", "testRank", "origin", "surface", "viewport", "specVersion", "variations", "scenarios", "checkoutLocked",
+        "editLog", "confirmed", "confirmedAt"}
+
+
 def validate(spec, cap):
     if spec.get("schema") != SCHEMA:
         raise Reject(f"schema must be {SCHEMA}")
+    extra = sorted(set(spec) - ROOT)
+    if extra:
+        raise Reject(f"unknown field \"{extra[0]}\" at the top of the design; a path starts with variations[<key>].components[<id>], scenarios, viewport or surface")
     if spec.get("checkoutLocked") and str(spec.get("surface", "")).lower() in ("checkout", "thank-you", "order-status"):
         raise Reject("this platform's checkout pages accept no custom code, so a test there can't ship; move the change to the cart or the product page")
     for sc in spec.get("scenarios") or []:
         if not isinstance(sc, dict) or not sc.get("label") or not SCENARIO_ACTIONS.match(str(sc.get("action", ""))):
             raise Reject("scenarios are {label, action} with action add-to-cart, reset-cart, top or scroll:<blockId>")
+    view = spec.get("viewport", "mobile")
+    if view not in ("mobile", "desktop"):
+        raise Reject("viewport is mobile or desktop")
+    if view == "mobile" and (cap or {}).get("level") in ("scripted", "snapshot") and not (cap or {}).get("composedFrom"):
+        raise Reject("the design is for mobile, and a browser screenshot is never shown in the phone frame; for a mobile test compose the page instead "
+                     "(capture.json \"composedFrom\": \"code\" from the store's code, or \"outline\" for the simplified page, with the blocks in built/)")
     vs = [v for v in spec.get("variations", []) if v.get("key") != "A"]
     if not vs:
         raise Reject("the spec has no variation")
@@ -160,6 +210,7 @@ def validate(spec, cap):
     if len(set(keys)) != len(keys) or any(k not in KEYS for k in keys):
         raise Reject("variation keys must be unique and from B, C, D")
     blocks, items, corpus = cap_index(cap)
+    shots = shot_ids(cap)
     text_only = not blocks
     tokens = (cap or {}).get("tokens") or {}
     atc_item = next((it for it, _ in items.values() if it.get("kind") == "atc"), None)
@@ -207,7 +258,10 @@ def validate(spec, cap):
                 if cta.get("width", "auto") not in ("auto", "full"):
                     raise Reject(f"{where}: cta.width is auto or full")
                 if not text_only and not atc_item:
-                    raise Reject(f"{where}: the captured page has no add-to-cart button for the bar to mirror")
+                    how = (" (on a page built from screenshots, mark the button on its screenshot with \"atc\" in capture.json and run plan_slices.py again)"
+                           if (cap or {}).get("level") == "snapshot" and not (cap or {}).get("composedFrom") else
+                           " (on a composed page, list it as an item of kind \"atc\" on its block in capture.json)" if (cap or {}).get("composedFrom") else "")
+                    raise Reject(f"{where}: the captured page has no add-to-cart button for the bar to mirror{how}")
                 label = cta.get("label", "inherit")
                 if label != "inherit":
                     check_copy(label, cta.get("source"), cta.get("claimCheck"), corpus, f"{where} button label")
@@ -260,7 +314,7 @@ def validate(spec, cap):
                     raise Reject(f"{where}: checkout and cart totals are off limits")
                 check_copy(c.get("text"), c.get("source"), c.get("claimCheck"), corpus, where)
             elif t == "custom":
-                validate_custom(c, where, blocks, corpus, text_only)
+                validate_custom(c, where, blocks, corpus, text_only, shots)
             elif t == "replace-copy":
                 if not text_only and c.get("itemId") not in items:
                     raise Reject(f"{where}: itemId \"{c.get('itemId')}\" is not an item on the captured page")
@@ -274,6 +328,7 @@ def validate(spec, cap):
 
 def _visible_text(html_):
     t = re.sub(r"<style.*?</style>", " ", html_ or "", flags=re.S | re.I)
+    t = CROP_ANY.sub(" ", t)
     t = re.sub(r"\{[a-zA-Z]+\}", " ", t)
     t = re.sub(r"&[a-z]+;|&#\d+;", " ", t)
     out = []
@@ -284,7 +339,8 @@ def _visible_text(html_):
     return out
 
 
-def validate_custom(c, where, blocks, corpus, text_only):
+def validate_custom(c, where, blocks, corpus, text_only, shots=None):
+    shots = shots or {}
     pl = c.get("placement") or {}
     mode = pl.get("mode")
     if mode not in ("replace", "insert", "overlay"):
@@ -305,8 +361,11 @@ def validate_custom(c, where, blocks, corpus, text_only):
     render = c.get("render", "html")
     if render not in ("html", "shot"):
         raise Reject(f"{where}: render is html (authored markup) or shot (an injected screenshot)")
-    if render == "shot" and not c.get("img"):
-        raise Reject(f"{where}: a shot render needs img (a path in the prototype folder)")
+    if render == "shot":
+        m = SHOT_IMG.match(str(c.get("img") or ""))
+        if not m:
+            raise Reject(f"{where}: a shot render needs img: the id of a screenshot listed in capture.json, alone or followed by a region in its pixels (\"<shot>,x,y,w,h\")")
+        check_crop(m.group(1), tuple(int(g) for g in m.groups()[1:]) if m.group(2) is not None else None, shots, where)
     if render == "html" and not (c.get("html") or "").strip():
         raise Reject(f"{where}: an html render needs html")
     size = sum(len(c.get(k) or "") for k in ("html", "css", "js"))
@@ -325,7 +384,7 @@ def validate_custom(c, where, blocks, corpus, text_only):
             raise Reject(f"{where}: copy entries are {{text, source}}")
         src = item.get("source")
         if src == "skill" and BRANDS.search(item["text"]):
-            raise Reject(f"{where}: \"{item['text']}\" names a payment brand; use the store's real button or logo (a {{img:…}} crop from a page that shows it), never text or a drawing of it")
+            raise Reject(f"{where}: \"{item['text']}\" names a payment brand; use the store's real button or logo (a {{crop:…}} of a screenshot that shows it), never text or a drawing of it")
         if src == "skill":
             if len(item["text"].split()) > 4 or FACTUAL.search(item["text"]) or SCARCITY.search(item["text"]):
                 raise Reject(f"{where}: \"{item['text']}\" is not a short neutral label; skill-written copy is at most four words with no numbers or claims")
@@ -333,10 +392,17 @@ def validate_custom(c, where, blocks, corpus, text_only):
             check_copy(item["text"], src, item.get("claimCheck"), corpus, f"{where} copy")
         declared.add(re.sub(r"\s+", " ", item["text"].strip().lower()))
     if BRANDS.search(c.get("css") or "") or re.search(r"<svg", c.get("html") or "", re.I) and BRANDS.search(c.get("html") or ""):
-        raise Reject(f"{where}: payment brand marks are never drawn; crop the store's real buttons from a page that shows them and use {{img:…}}")
+        raise Reject(f"{where}: payment brand marks are never drawn; screenshot the store's real buttons on a page that shows them and use {{crop:…}}")
     for ref in IMG_REF.findall(c.get("html") or ""):
         if ".." in ref or ref.startswith("/"):
             raise Reject(f"{where}: {{img:{ref}}} must be a path inside the prototype folder")
+    for args in CROP_ANY.findall(c.get("html") or ""):
+        m = CROP_ARGS.match(args.replace(" ", ""))
+        if not m:
+            raise Reject(f"{where}: {{crop:{args}}} must be {{crop:<shot>,x,y,w,h}}: a screenshot id and a region in that screenshot's pixels")
+        check_crop(m.group(1), tuple(int(g) for g in m.groups()[1:]), shots, where)
+    if CROP_ANY.search(c.get("css") or "") or CROP_ANY.search(c.get("js") or ""):
+        raise Reject(f"{where}: {{crop:…}} goes in html only, where the builder turns it into an element")
     for txt in _visible_text(c.get("html")):
         key = txt.lower()
         if key in declared or key in corpus:
@@ -443,8 +509,12 @@ def save_version(d, spec, entry):
 
 def cmd_init(d, seed_path, summary):
     seed = load(Path(seed_path))
+    if not isinstance(seed, dict) or not isinstance(seed.get("variations"), list):
+        raise Reject(f"no seed with a variations list in {seed_path}")
+    if seed.get("viewport") not in ("mobile", "desktop"):
+        raise Reject("the seed needs \"viewport\": \"mobile\" or \"desktop\", the size the test targets and the page was built at")
     spec = {"schema": SCHEMA, "testRank": seed.get("testRank"), "origin": seed.get("origin", "finder"),
-            "surface": seed.get("surface"), "viewport": seed.get("viewport", "mobile"), "specVersion": 0,
+            "surface": seed.get("surface"), "viewport": seed["viewport"], "specVersion": 0,
             "variations": seed["variations"], "editLog": [], "confirmed": False}
     for k in ("scenarios", "checkoutLocked"):
         if k in seed:
@@ -466,6 +536,8 @@ def cmd_apply(d, ops_path, utterance, summary):
     if not isinstance(ops, list):
         raise Reject(f"no list of ops in {ops_path}")
     new = apply_ops(spec, ops)
+    if new == spec:
+        raise Reject("these ops change nothing in the design, so no version was made; check each path and value against prototype-spec.json")
     new["specVersion"] = spec["specVersion"] + 1
     validate(new, load(d / "capture.json", {}))
     new["specVersion"] = spec["specVersion"]
@@ -499,13 +571,44 @@ def cmd_confirm(d):
     st["state"] = "confirmed"
     st["version"] = spec["specVersion"]
     (d / "state.json").write_text(json.dumps(st, indent=2))
-    return f"ok v{spec['specVersion']}: confirmed"
+    (d / "page-update.json").write_text(json.dumps(page_update(d, spec, st), indent=2, ensure_ascii=False))
+    return f"ok v{spec['specVersion']}: confirmed; copy the fields of {d / 'page-update.json'} into this test's page.json entry"
 
 
-# ---------- self test (edit-engine-tests.md) ----------
+def page_update(d, spec, st):
+    """What a confirmed design changes in the test's page.json entry, so nothing is retyped by hand."""
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import summary
+    cap, ctx, test = load(d / "capture.json", {}) or {}, load(d / "context.json", {}) or {}, load(d / "test.json", {}) or {}
+    variations = spec.get("variations") or []
+    first = next((c.get("type") for v in variations for c in v.get("components", [])), None)
+    return {
+        "prototypeUrl": st.get("url"),
+        "prototypeComponent": first,
+        "prototypeViewport": spec.get("viewport"),
+        "what": summary.what_from_spec(spec, cap),
+        "variationName": summary.variation_name(spec),
+        "devNotes": summary.dev_notes_from_spec(spec, cap, test.get("devNotes")),
+        "setupVariations": summary.setup_variations(spec),
+        "variationNames": [v.get("name") for v in variations],
+        "design": {
+            "confirmed": True, "confirmedAt": spec["confirmedAt"], "origin": spec.get("origin") or ctx.get("origin"),
+            "specVersion": spec["specVersion"], "prototypeUrl": st.get("url"), "builtFrom": st.get("builtFrom"),
+            "spec": variations,
+            "editLog": [{"v": e.get("v"), "utterance": e.get("utterance"), "summary": e.get("summary")}
+                        for e in spec.get("editLog", []) if e.get("by") == "user"],
+            "codeRefs": ctx.get("codeRefs") or [],
+        },
+    }
+
+
+# ---------- self test ----------
 
 def selftest():
     cap = {"viewport": {"width": 375}, "copy": {"title": "Mini Cup", "price": "$14.00", "atc": "Add to cart"},
+           "shots": [{"file": "shots/s0.jpg", "scrollY": 0}], "borrowed": [{"name": "express", "file": "shots/borrowed-express.jpg"}],
+           "shotIndex": {"s0": {"file": "shots/s0.jpg", "w": 750, "h": 1400}, "borrowed-express": {"file": "shots/borrowed-express.jpg", "w": 750, "h": 1400}},
            "tokens": {"bg": "#ffffff", "atc": {"bg": "#16161d", "color": "#ffffff"}},
            "blocks": [{"id": "gallery", "role": "gallery", "text": ""},
                       {"id": "buybox", "role": "buybox", "text": "Mini Cup $14.00 Add to cart Free shipping over $50",
@@ -550,7 +653,13 @@ def selftest():
             "css": ".grid{display:grid}", "js": "root.querySelectorAll('[data-nb=add]').forEach(b => b.addEventListener('click', () => NB.add()));"}}]),
         ("express checkout buttons under add to cart (real crop)", [{"op": "add", "path": "variations[B].components", "value": {
             "type": "custom", "id": "xp1", "placement": {"mode": "insert", "anchorId": "buybox", "position": "after"},
-            "html": "<div class='xp'><img src='{img:shots/borrowed-express.jpg}' alt=''></div>", "css": ".xp img{width:100%}"}}]),
+            "html": "<div class='xp'>{crop:borrowed-express,24,610,702,148}</div>", "css": ".xp{padding:0 16px}"}}]),
+        ("the variation as a still of the changed page", [{"op": "add", "path": "variations[B].components", "value": {
+            "type": "custom", "id": "st1", "placement": {"mode": "replace", "blockId": "desc"}, "render": "shot", "img": "s0,0,900,750,300",
+            "describe": "The description sits in two columns."}}]),
+        ("an image file saved in the prototype folder", [{"op": "add", "path": "variations[B].components", "value": {
+            "type": "custom", "id": "im1", "placement": {"mode": "insert", "anchorId": "buybox", "position": "after"},
+            "html": "<div class='im'><img src='{img:assets/badge.png}' alt=''></div>", "css": ".im img{width:100%}"}}]),
         ("add the free shipping line under the button", [{"op": "add", "path": "variations[B].components",
                                                           "value": {"type": "insert-block", "id": "ins1", "anchorId": "buybox", "placement": "after", "kind": "text",
                                                                     "text": "Free shipping over $50", "source": "site-copy"}}]),
@@ -576,6 +685,14 @@ def selftest():
                                                               "text": "20% off today", "source": "user"}}], "factual claim"),
         ("make the button light grey on white", [{"op": "set", "path": "variations[B].components[bar1].cta.style", "value": {"background": "#eeeeee", "color": "#ffffff"}}], "contrast"),
         ("add an unknown component type", [{"op": "add", "path": "variations[B].components", "value": {"type": "carousel", "id": "car1"}}], "component type"),
+        ("crop a screenshot that was never taken", [{"op": "add", "path": "variations[B].components", "value": {
+            "type": "custom", "id": "xp3", "placement": {"mode": "insert", "anchorId": "buybox", "position": "after"},
+            "html": "<div>{crop:cart-page,0,0,300,80}</div>"}}], "not a screenshot listed"),
+        ("crop outside the screenshot", [{"op": "add", "path": "variations[B].components", "value": {
+            "type": "custom", "id": "xp4", "placement": {"mode": "insert", "anchorId": "buybox", "position": "after"},
+            "html": "<div>{crop:s0,700,0,300,80}</div>"}}], "runs outside"),
+        ("a still with a file path instead of a screenshot id", [{"op": "add", "path": "variations[B].components", "value": {
+            "type": "custom", "id": "st2", "placement": {"mode": "replace", "blockId": "desc"}, "render": "shot", "img": "shots/variation.jpg"}}], "a shot render needs img"),
     ]
     fails = 0
     for utt, ops, in ok_cases:

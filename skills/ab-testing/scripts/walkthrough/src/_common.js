@@ -125,31 +125,166 @@ const cartDrawer = () => {
   const panel = (el) => vis(el) && el.getBoundingClientRect().height > 150 ? el : qa('*', el).find((c) => vis(c) && c.getBoundingClientRect().height > 150 && c.getBoundingClientRect().width > 200) || null;
   return cands.find((el) => !/menu|search|newsletter|filter|country|geo/i.test(el.id + ' ' + el.className) && /cart|bag|basket|checkout/i.test(txt(el, 600)) && panel(el)) || null;
 };
-// Output layer. The browser tool cuts any result over 1,000 chars and blocks results that look like
-// query strings (key=value&key=value) or base64. nwPack strips query strings, replaces '&' and
-// shrinks to MAX chars by trimming the longest arrays/strings. nwSend stashes the string on
-// window.__nw and returns chunk 1 of 900; the batch reads the rest with
-// (window.__nw||'').slice(900,1800) etc. A single script calls emit (both steps); a per-page
-// bundle packs each stage on its own and sends one combined object (build.py).
-const nwPack = (out, max = 3600) => {
-  const clip = (v) => typeof v === 'string' ? v.replace(/\?(?=[\w-]+=)[^"\s]*/g, '').replace(/&/g, '+').replace(/[A-Za-z0-9+/]{60,}/g, (m) => m.slice(0, 50) + '…').slice(0, 200) : v;
+// Cart helpers shared by add_to_cart and restore_cart. The walkthrough puts one item in the
+// cart and must leave the cart exactly as it found it, so the cart is recorded BEFORE the add,
+// kept in sessionStorage (add and restore run in separate evaluations, across navigations),
+// and restore_cart acts on that record and nothing else.
+const NW_CART_KEY = 'noibu.abWalkthrough.cartSnapshot';
+const snapLines = (c) => ((c && c.items) || []).map((i) => ({ key: String(i.key), id: i.id, quantity: i.quantity }));
+const readSnapshot = () => {
+  try {
+    const s = sessionStorage.getItem(NW_CART_KEY);
+    if (!s) return { snapshot: null, bad: null };
+    const v = JSON.parse(s);
+    const ok = v && v.origin === location.origin && Array.isArray(v.lines) && v.lines.every((l) => l && typeof l.key === 'string' && Number.isInteger(l.quantity) && l.quantity > 0);
+    return ok ? { snapshot: v, bad: null } : { snapshot: null, bad: 'the stored cart record is not valid' };
+  } catch (e) { return { snapshot: null, bad: 'the stored cart record could not be read: ' + String(e && e.message || e).slice(0, 80) }; }
+};
+const writeSnapshot = (snap) => {
+  try {
+    const s = JSON.stringify(snap);
+    sessionStorage.setItem(NW_CART_KEY, s);
+    return sessionStorage.getItem(NW_CART_KEY) === s ? null : 'sessionStorage did not keep the cart record';
+  } catch (e) { return 'sessionStorage is not available: ' + String(e && e.message || e).slice(0, 80); }
+};
+// Pair each current cart line with the recorded line it came from: by line key, else by
+// variant id when that variant sits on exactly one line on both sides (Shopify can re-key a
+// line when it changes). target is the quantity the line had before the walkthrough, 0 for a
+// line that was not there. missing lists recorded lines that are no longer in the cart.
+const cartPlan = (snap, lines) => {
+  const byKey = new Map(snap.lines.map((l) => [l.key, l]));
+  const used = new Set(lines.filter((l) => byKey.has(l.key)).map((l) => l.key));
+  const once = (arr, id) => arr.filter((l) => String(l.id) === String(id)).length === 1;
+  const rows = lines.map((l) => {
+    let s = byKey.get(l.key) || null;
+    if (!s && once(lines, l.id) && once(snap.lines, l.id)) {
+      const c = snap.lines.find((x) => String(x.id) === String(l.id));
+      if (!used.has(c.key)) { s = c; used.add(c.key); }
+    }
+    return { key: l.key, id: l.id, quantity: l.quantity, target: s ? s.quantity : 0, inSnapshot: !!s };
+  });
+  const missing = snap.lines.filter((l) => !used.has(l.key));
+  return { rows, missing, equal: !missing.length && rows.every((r) => r.quantity === r.target) };
+};
+const cartBadge = () => {
+  const b = qa(cx('cart-count,cart__count,cart-item-count,bubble') + ', [data-cart-count], ' + cx('cart-count', 'id')).find(vis);
+  return b ? txt(b, 10) : null;
+};
+// Off Shopify: the cart as the platform's own storefront API reports it, with a remove(id)
+// for one line. null when the platform has no such API here (the caller falls back to the page).
+const otherCart = async (plat) => {
+  const json = async (r) => (r.ok && /json/i.test(r.headers.get('content-type') || '') ? r.json() : null);
+  try {
+    if (plat === 'bigcommerce') {
+      const a = await json(await fetch('/api/storefront/carts', { credentials: 'same-origin', headers: { Accept: 'application/json' } }));
+      if (!Array.isArray(a)) return null;
+      const c = a[0] || null;
+      const groups = (c && c.lineItems) || {};
+      const lines = ['physicalItems', 'digitalItems', 'customItems', 'giftCertificates'].flatMap((k) => groups[k] || []).map((i) => ({ id: String(i.id), quantity: i.quantity || 1 }));
+      return { via: 'BigCommerce storefront cart API', count: lines.reduce((n, l) => n + l.quantity, 0), lines, remove: async (id) => (await fetch('/api/storefront/carts/' + c.id + '/items/' + id, { method: 'DELETE', credentials: 'same-origin', headers: { Accept: 'application/json' } })).status };
+    }
+    if (plat === 'woocommerce') {
+      const link = q('link[rel="https://api.w.org/"]');
+      const root = ((link && link.getAttribute('href')) || '/wp-json/').replace(/\/?$/, '/') + 'wc/store/v1/cart';
+      const r = await fetch(root, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      const c = await json(r);
+      if (!c || !Array.isArray(c.items)) return null;
+      const nonce = r.headers.get('Nonce') || r.headers.get('X-WC-Store-API-Nonce') || '';
+      const lines = c.items.map((i) => ({ id: String(i.key), quantity: i.quantity || 1 }));
+      return { via: 'WooCommerce Store API', count: lines.reduce((n, l) => n + l.quantity, 0), lines, remove: async (id) => (await fetch(root + '/remove-item', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Nonce: nonce }, body: JSON.stringify({ key: id }) })).status };
+    }
+  } catch (e) {}
+  return null;
+};
+// Text read from a cart or checkout surface can carry a shopper's own details when the
+// browser is signed in. Mask what looks like an email address or a phone / card / order number.
+const noPii = (s) => String(s || '').replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[email]').replace(/\+?\d[\d\s().-]{8,}\d/g, '[number]');
+// Capture helpers (the prototype's reference capture: capture_blocks, shoot_prep, shoot_header,
+// shoot_next, unshoot). The capture runs in the person's own browser, which may be signed in to
+// the store, so page text goes through capText: it leaves out account regions (a greeting, an
+// account menu, an <address>), then drops email addresses, phone-like and card-like numbers,
+// a street address written the English way ("12 Elm Street") and a greeting that names
+// someone. It never reads a form field's value. These are patterns, not a guarantee: a name
+// or an address written some other way in ordinary page text is not recognised.
+const capScrub = (s) => clean(String(s || '')
+  .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, ' ')
+  .replace(/(?:\+\d{1,3}[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/g, ' ')
+  .replace(/\b\d{12,19}\b/g, ' ')
+  .replace(/\b\d{1,5}\s+(?:[A-Z][\w'’.-]*\s+){1,4}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl|Terrace|Crescent|Close|Square|Sq)\b\.?/g, ' ')
+  .replace(/\b(?:[Hh]i|HI|[Hh]ello|HELLO|[Hh]ey|HEY|[Ww]elcome [Bb]ack|WELCOME BACK|[Ww]elcome|WELCOME|[Ss]igned in as|SIGNED IN AS|[Ll]ogged in as|LOGGED IN AS)[,!:]?\s+(?![Tt][Oo]\b|[Bb][Aa][Cc][Kk]\b|[Tt][Hh][Ee]\b)[A-Z][\w'’.-]*(?:\s+[A-Z][\w'’.-]*)?[!,.]?/g, ' '));
+const capAccountSel = 'address, [data-customer], a[href*="/account"], a[href*="/customer"], ' + cx('account,customer,greeting,my-account').split(',').map((s) => s + ':not([class*="review" i])').join(',') + ', ' + cx('account,customer', 'id');
+const capText = (el, n = 240) => {
+  if (!el) return '';
+  const own = el.closest ? el.closest(capAccountSel) : null;
+  if (own && own !== document.body && own !== document.documentElement && own.getBoundingClientRect().height < 400) return '';
+  let t = clean(el.innerText !== undefined ? el.innerText : el.textContent);
+  for (const a of qa(capAccountSel, el)) {
+    const s = clean(a.innerText !== undefined ? a.innerText : a.textContent);
+    if (s && s.length < 200) t = t.split(s).join(' ');
+  }
+  return capScrub(t).slice(0, n);
+};
+// The first background colour that is not transparent, from the element up. `dflt` when there is none.
+const capOpaque = (el, dflt = 'rgb(255, 255, 255)') => {
+  for (let p = el; p && p.nodeType === 1; p = p.parentElement) {
+    const c = getComputedStyle(p).backgroundColor;
+    if (c && !/^transparent$|rgba\(\s*0,\s*0,\s*0,\s*0\s*\)|,\s*0\s*\)$|\/\s*0\s*\)$/.test(c)) return c;
+  }
+  return dflt;
+};
+// What the capture stages changed on the page, kept on the <html> element so a later evaluation
+// on the same page (shoot_header, shoot_next, unshoot) can read it. A DOM attribute, not a
+// window property and not browser storage: it survives whichever JavaScript world each
+// evaluation runs in, it is gone on reload, and unshoot removes it.
+const NB_CAP_ATTR = 'data-nb-capture';
+const nbState = () => { try { return JSON.parse(document.documentElement.getAttribute(NB_CAP_ATTR) || '{}') || {}; } catch (e) { return {}; } };
+const nbSave = (patch) => { const s = Object.assign(nbState(), patch); try { document.documentElement.setAttribute(NB_CAP_ATTR, JSON.stringify(s)); } catch (e) {} return s; };
+// The style tag the scroll-and-shoot stages share. Fixed overlays are hidden with visibility
+// (layout and recorded coordinates do not move); sticky elements other than the header are
+// held at their place in the page so every screenshot shows them where capture_blocks measured them.
+// The screenshots end up on a page other people may open, so two things are kept out of them
+// as well: account regions that show more than a generic label (data-nb-shoot-mask, set by
+// shoot_prep) and whatever is typed or prefilled in a text field (the text is made
+// transparent; quantity fields, buttons and placeholders are left alone).
+const NB_SHOOT_CSS = '[data-nb-shoot-hidden],[data-nb-shoot-mask],#PBarNextFrameWrapper,#preview-bar-iframe{visibility:hidden!important}[data-nb-shoot-unstick]{position:relative!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important}html{scroll-behavior:auto!important}'
+  + 'input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]):not([type="number"]):not([type="range"]):not([type="image"]):not([type="hidden"]):not([name*="quantity" i]):not([name^="updates"]):not(:placeholder-shown),textarea:not(:placeholder-shown){-webkit-text-fill-color:transparent!important}';
+// One overlay selector: is it showing in the viewport now? An element the capture itself hid counts as showing.
+const nbShowing = (s) => qa(s).some((e) => {
+  const r = e.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return false;
+  if (e.closest('[data-nb-shoot-hidden]')) return true;
+  const cs = getComputedStyle(e);
+  return cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0';
+});
+// Output layer. Every generated script resolves to ONE JSON string, its whole result, and
+// leaves the same string on window.__nw so a host that cuts a long return value can read it
+// again. Results enter a model's context, so nwPack bounds them without rewriting the data:
+// an unbroken run of 64+ letters/digits (a token, a hash, inline image data) keeps its first
+// 16 characters, a string is cut at 400 characters, and while the JSON is over `max` the
+// longest array loses its last item (counted in _trimmed). If that is not enough the result
+// becomes {capped, head}, which is still valid JSON. build.py sets `max` per stage.
+const nwPack = (out, max = 6000) => {
+  const clip = (v) => {
+    if (typeof v !== 'string') return v;
+    const s = v.replace(/[A-Za-z0-9+_=]{64,}/g, (m) => m.slice(0, 16) + '…[' + m.length + ' chars]');
+    return s.length > 400 ? s.slice(0, 400) + '…' : s;
+  };
   const walk = (v) => Array.isArray(v) ? v.map(walk) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : clip(v);
   const o = walk(out);
   let s = JSON.stringify(o);
-  for (let i = 0; i < 30 && s.length > max; i++) {
+  for (let i = 0; i < 400 && s.length > max; i++) {
     const arrs = [];
     const scan = (v) => { if (Array.isArray(v)) { if (v.length > 1) arrs.push(v); v.forEach(scan); } else if (v && typeof v === 'object') Object.values(v).forEach(scan); };
     scan(o);
     if (!arrs.length) break;
     arrs.sort((a, b) => JSON.stringify(b).length - JSON.stringify(a).length)[0].pop();
+    if (o && typeof o === 'object' && !Array.isArray(o)) o._trimmed = (o._trimmed || 0) + 1;
     s = JSON.stringify(o);
   }
-  if (s.length > max) s = s.slice(0, max - 12) + '…[capped]';
+  if (s.length > max) {
+    let head = s.slice(0, max);
+    do { head = head.slice(0, Math.max(0, head.length - 40)); s = JSON.stringify({ capped: true, head }); } while (s.length > max && head.length);
+  }
   return s;
 };
-const nwSend = (s) => {
-  window.__nw = s;
-  const n = Math.ceil(s.length / 900);
-  return (n > 1 ? '[chunk 1/' + n + '] ' : '') + s.slice(0, 900);
-};
-const emit = (out, max = 3600) => nwSend(nwPack(out, max));
+const nwSend = (s) => { try { window.__nw = s; } catch (e) {} return s; };

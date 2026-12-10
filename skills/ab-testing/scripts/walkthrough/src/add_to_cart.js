@@ -1,12 +1,41 @@
 // STAGE add_to_cart — add ONE unit of the MAIN product through the page's own add-to-cart
 // control (so the real theme handler runs and any drawer opens), verify the add, and read
 // whatever surface opened. Picks an in-stock option first when the CTA is gated ("Select
-// Size"). Never touches header / menu product cards. On Shopify, /cart.js is the source of
-// truth and /cart/add.js (with an available variant) is the fallback. Never checks out.
-const out = { platform: platform(), method: null, added: false, itemCountBefore: null, itemCountAfter: null, variantSelected: [], ctaText: null, drawer: null, notes: [] };
+// Size"). Never touches header / menu product cards. Never checks out.
+//
+// The cart is recorded BEFORE anything is added, and nothing is added without a record:
+// - Shopify: every line of /cart.js as {key, id, quantity} plus item_count, written to
+//   sessionStorage (NW_CART_KEY) and returned as cartSnapshot. restore_cart puts the cart back
+//   to exactly that, line by line. A record left by an earlier run is kept, not overwritten,
+//   when the cart still matches it; when the cart has moved on, nothing is added until
+//   restore_cart has run.
+// - Other platforms: the item is added only when the cart is confirmed empty (the platform's
+//   cart API, or a visible count badge reading 0). Not confirmed: nothing is added.
+// On Shopify, /cart.js is the source of truth and /cart/add.js (with an available variant) is
+// the fallback when the click did not change the cart.
+const out = { platform: platform(), method: null, added: false, reason: null, itemCountBefore: null, itemCountAfter: null, cartSnapshot: null, variantSelected: [], ctaText: null, drawer: null, notes: [] };
 const shop = out.platform === 'shopify';
-const countBadge = () => { const b = qa(cx('cart-count,cart__count,cart-item-count,bubble') + ', [data-cart-count], ' + cx('cart-count', 'id')).find(vis); return b ? txt(b, 10) : null; };
-if (shop) { const c = await shopifyCart(); out.itemCountBefore = c ? c.item_count : null; } else out.itemCountBefore = countBadge();
+const stored = readSnapshot();
+let snap = null;
+if (shop) {
+  const before = await shopifyCart();
+  if (!before || !Array.isArray(before.items)) { out.reason = 'could not read /cart.js, so the cart could not be recorded; nothing was added'; return emit(out); }
+  out.itemCountBefore = before.item_count;
+  if (stored.snapshot && stored.snapshot.platform === 'shopify' && cartPlan(stored.snapshot, snapLines(before)).equal) { snap = stored.snapshot; out.notes.push('the cart still matches the record taken ' + snap.takenAt + '; that record is kept'); }
+  else if (stored.snapshot) { out.reason = 'a cart record from an earlier walkthrough is still stored (taken ' + stored.snapshot.takenAt + ') and the cart no longer matches it; run restore_cart first. Nothing was added'; return emit(out); }
+  else snap = { v: 1, origin: location.origin, platform: 'shopify', takenAt: new Date().toISOString(), item_count: before.item_count, lines: snapLines(before) };
+} else {
+  const api = await otherCart(out.platform);
+  const badge = cartBadge();
+  out.itemCountBefore = api ? api.count : badge;
+  const empty = api ? (api.count === 0 ? 'the ' + api.via + ' reports no items' : null) : (badge !== null && /^0$/.test(badge.trim()) ? 'the cart count badge reads 0' : null);
+  if (!empty) { out.reason = (api ? 'the cart already holds ' + api.count + ' item(s), and off Shopify the walkthrough adds only to an empty cart' : 'the cart could not be confirmed empty (no cart API for this platform and no count badge reading 0)') + '; nothing was added'; return emit(out); }
+  snap = { v: 1, origin: location.origin, platform: out.platform, takenAt: new Date().toISOString(), item_count: 0, lines: [], emptyConfirmedBy: empty, added: null };
+}
+if (stored.bad) out.notes.push(stored.bad + '; replaced with a fresh record');
+const storeError = writeSnapshot(snap);
+if (storeError) { out.reason = storeError + ', so the cart could not be put back afterwards; nothing was added'; return emit(out); }
+out.cartSnapshot = { storedIn: 'sessionStorage ' + NW_CART_KEY, takenAt: snap.takenAt, item_count: snap.item_count, lineCount: snap.lines.length, lines: snap.lines, emptyConfirmedBy: snap.emptyConfirmedBy };
 const { form, info, candidates } = productForm();
 const findCta = () => (form && qa('button[type="submit"], input[type="submit"], button[name="add"]', form).find((el) => vis(el) && !/quick/i.test(el.id + ' ' + el.className))) || qa('button, input[type="submit"]', info).find((el) => vis(el) && /add to (cart|bag|basket)|select (a )?size/i.test(txt(el, 60) || el.value || ''));
 let cta = findCta();
@@ -51,17 +80,25 @@ if (shop) {
   out.added = out.itemCountAfter != null && out.itemCountBefore != null && out.itemCountAfter > out.itemCountBefore;
   if (c && c.items && c.items.length) out.cartNow = c.items.map((i) => i.product_title + ' / ' + i.variant_title + ' / ' + (i.final_line_price / 100).toFixed(2)).slice(0, 3);
 } else {
-  out.itemCountAfter = countBadge();
-  out.added = out.itemCountAfter !== out.itemCountBefore || !!cartDrawer();
-  out.notes.push('non-Shopify: added is inferred from the cart badge / drawer; verify on the cart page');
+  const apiAfter = await otherCart(out.platform);
+  out.itemCountAfter = apiAfter ? apiAfter.count : cartBadge();
+  if (apiAfter) {
+    out.added = apiAfter.count > 0;
+    // The cart was empty, so whatever is in it now is what this run added: record it so restore_cart removes exactly that.
+    if (apiAfter.lines.length) { snap.added = apiAfter.lines; const e = writeSnapshot(snap); if (e) out.notes.push('could not record the added line: ' + e); }
+  } else {
+    out.added = (out.itemCountAfter !== null && out.itemCountAfter !== out.itemCountBefore) || !!cartDrawer();
+    out.notes.push('non-Shopify: added is inferred from the cart badge / drawer; verify on the cart page');
+  }
 }
 // Whatever opened after the click: drawer, notification, or nothing (a redirect shows as a location change).
 const drawer = cartDrawer();
 if (drawer) {
   const checkout = qa('button, a, input[type="submit"]', drawer).find((el) => vis(el) && /check ?out/i.test(txt(el, 40) || el.value || ''));
-  const shipMsg = qa('p, div, span', drawer).filter((el) => vis(el) && el.children.length < 3 && /ship|deliver/i.test(txt(el, 160)) && txt(el, 160).length < 160 && !scripty(txt(el, 160))).slice(0, 3).map((el) => txt(el, 160));
-  out.drawer = { kind: /notification|added/i.test(drawer.className) ? 'notification' : 'drawer', selector: sel(drawer), text: txt(drawer, 400), checkoutCta: checkout ? txt(checkout, 40) : null, shippingMessages: [...new Set(shipMsg)], freeShippingProgress: qa(cx('progress,shipping-bar,free-shipping,threshold') + ', progress', drawer).some(vis) || /away from|left (until|to|for) free|until free|more to (get|unlock|qualify)|to qualify|you('ve| have) (secured|unlocked|earned)/i.test(txt(drawer, 800)) };
+  const shipMsg = qa('p, div, span', drawer).filter((el) => vis(el) && el.children.length < 3 && /ship|deliver/i.test(txt(el, 160)) && txt(el, 160).length < 160 && !scripty(txt(el, 160))).slice(0, 3).map((el) => noPii(txt(el, 160)));
+  out.drawer = { kind: /notification|added/i.test(drawer.className) ? 'notification' : 'drawer', selector: sel(drawer), text: noPii(txt(drawer, 400)), checkoutCta: checkout ? txt(checkout, 40) : null, shippingMessages: [...new Set(shipMsg)], freeShippingProgress: qa(cx('progress,shipping-bar,free-shipping,threshold') + ', progress', drawer).some(vis) || /away from|left (until|to|for) free|until free|more to (get|unlock|qualify)|to qualify|you('ve| have) (secured|unlocked|earned)/i.test(txt(drawer, 800)) };
   if (checkout) out.drawer.checkoutSelector = rec(checkout);
 } else out.drawer = { kind: location.pathname.includes('/cart') ? 'redirected-to-cart-page' : 'none' };
 out.locationAfter = location.pathname;
+if (!out.added && !out.reason) out.reason = 'the cart did not change after the add (see notes); the cart record stays stored until restore_cart confirms the cart';
 return emit(out);

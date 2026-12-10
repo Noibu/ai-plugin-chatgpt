@@ -1,285 +1,97 @@
-# Finder half: Phases 1 to 5 (data and site read, extra stops, synthesis, prototype check, build), and the narrow pass
+# The find run after readiness, and the narrow pass
 
-Block 2 (resolve, goal, readiness) is in `goal-and-readiness.md`; this file is everything after it.
+[Goal and readiness](goal-and-readiness.md) comes first. This file covers the data and site read, synthesis, building the board, and the narrow pass for one requested test.
 
-### Phase 1 — Noibu data and the site read, interleaved
+The bar for a test is high: measured Noibu data and, when the session has a browser, a check against the live site. Analytics alone proposes features the store already has, calls working features broken and misses copy that contradicts policy. Expect the site read to remove one to three candidates. That is the run working.
 
-The site read is scripted, not explored, and goal-scoped, not a fixed
-tour: each surface is read by one bundled script from
-`scripts/walkthrough/` that returns a small JSON of exactly the facts the
-run needs (what exists on the surface, the selectors and block containers
-prototypes are built from, the storefront and market the browser was
-served, any third-party experimentation tool loaded on the page), the
-policy pages are fetched from the homepage instead of visited, and
-nothing is screenshotted (only a prototype capture takes screenshots).
-`references/site-validation.md` has the two batches, the surfaces each
-goal reads, and the fix-up rule; this section says where they go.
+## 1. Data and the site read
 
-**Block 3, one message:** every Batch 1 query from the battery AND the
-site read's Batch A on the run's tab (opened in the readiness message;
-for the built-in browser, the call's first item is `resize_window`
-`{"width": 1366, "height": 900}` so the read sees the desktop layout,
-not the pane's narrower width): navigate to the store →
-wait → the `home.js` bundle (`probe_theme`, `read_home`, `read_policy`)
-with its chunk items. Nothing in Batch A depends on data.
+Run [the query battery](../noibu-query-battery.md) as it is written: Batch 1, then Batch 2, whose filters come from Batch 1. Copy each entry's `queryInput`; don't compose the JSON. There is never a third batch, and one extra query is allowed only when a result can't be interpreted without it. The goal's own file under `../goals/` says which results decide candidates and which optional query earns its place.
 
-**Block 4, one message:** Batch 2 (filters come from Batch 1), the
-Phase 3-5 reference reads (`run-rules.md` rule 7), AND the site read's
-Batch B on the same tab: the surfaces the goal's file names, at the URLs
-Batch 1 #5 gives, one `browser_batch` call per page in the order
-`references/site-validation.md` gives. Read the data's top pages, not a
-fixed route: the store's "shop all" link and a random mid-priced product
-are the wrong pages when the data says shoppers are on `/collections/x`
-and `/products/y`; read those. The tab stays open for the prototype
-captures.
+Don't call `noibu_visualize_page_visits` or `noibu_show_session_replay` unless the person asks for a heatmap or a replay. Scroll comes from `QUANTILES(MAX_SCROLL_DEPTH_RATIO)` and clicks from the click-text query.
 
-As Batch 1 and Batch 2 results land, keep a private list of candidate
-opportunities, each tagged with the numbers that support it and the
-success metric it acts on. Read the script JSONs in the same pass:
-anything they show already exists on the site (free-shipping progress, a
-promo field behind a toggle, express pay, quick add on cards, shipping
-copy by the buy box, an upsell block) is not a candidate. A `null` or
-`"absent"` is a missing selector as often as a missing feature: when a
-candidate's survival depends on one, Phase 4's fix-up `find` is the
-second look, and the prototype capture's scroll pass is the last (a
-candidate it contradicts dies there). `read_home.testingTools` names any Optimizely, VWO,
-Convert, AB Tasty, Kameleoon, Dynamic Yield or similar script on the
-page: another tool may already be running experiments on the same
-surfaces, so every card's overlap line says so (Phase 3) and the page's
-footer carries one line naming the tool.
+Read the live site as [the site read](site-read.md) describes, at the level the session allows. The homepage and policy pages depend on no data, so read them alongside Batch 1 when the session can do both at once. The goal's pages come from Batch 1 (#5): read the pages the data says shoppers are on, not a fixed route.
 
-If "The browser" found no browser, there is no site read: proceed
-without validation and mark structural claims as inferred per the
-prerequisites. If a batch stops on a navigation error, the fix-up rule in
-`references/site-validation.md` applies once per batch; what is still
-missing after that is a caveat, never re-explored.
+As results arrive, keep a private list of candidates, each with the numbers behind it and the success metric it acts on. A candidate is worth carrying when it has a measured gap (segment against segment, page against its template peers, cohort against baseline) that is large, sits on meaningful volume, has a mechanism a variation could act on, and acts on the goal's metric. A best practice without a measured gap doesn't qualify. A strong gap on another metric can earn one line under `outsideGoal`.
 
-**Tasks move with the blocks**, as `TaskUpdate` calls inside these messages and never in a
-message of their own. The Block 3 message marks "Analyze 30 days of Noibu data" and "Read your
-homepage and store policies" in progress. The Block 4 message marks the homepage task done and
-every page task in progress (its page calls are all written in that one message). The message
-after Block 4 returns (Phase 3, or the rare Phase 2 stop) marks the data task and the page tasks
-done and "Prepare your ranked test ideas" in progress; a page a call could not read is still
-done (what is missing is a caveat). Phase 5's last message marks the last task done.
+Anything the site read shows already exists is not a candidate: free-shipping progress, a promo field behind a toggle, express pay, quick add on cards, shipping copy by the buy box, an upsell block.
 
-What makes a candidate worth carrying forward: a measured gap (segment A vs
-segment B, page vs template peers, cohort vs baseline) that is large, sits on
-meaningful volume, has a plausible mechanism a variant could act on, and
-acts on the goal's metric. Generic best practices without a measured gap do
-not qualify, and neither does a strong gap on a metric the user did not
-ask about (it can earn one line under "Outside your goal").
+With no site read, continue on data and mark every structural claim as not checked. Never skip validation silently.
 
-#### Battery shape
+**A page that could not be read removes nothing.** An error page, an "unavailable" or sold-out product, a verification or blocked page, a blank tab, or a host that isn't approved all mean "not checked". The candidate stays, with `handoff.validation` set to the level its page was actually read at and a `caveats` line. Only something the read showed can remove a candidate.
 
-`references/noibu-query-battery.md` is already consolidated: the
-readiness reads live in Block 2; Batch 1 is queries #2 to #8 (device
-baseline and its country sibling; top pages and scroll reach are one
-query; #8 lists the domain's page groups), Batch 2 is #9 (one click-text
-query over the goal's surfaces), #10 (landing attribution, only when an
-underperformer exists), and the optional queries the goal's file or a
-candidate calls for. Every entry in the battery carries its exact
-`queryInput`; copy it rather than composing the JSON. There is never a
-third batch.
+### Multi-market stores
 
-#### Multi-market stores (read with Batch 1)
+A store on Shopify Markets, or any storefront routed by locale, serves several countries, prices and copy from one domain. Either signal is enough: the top URLs in Batch 1 #5 carry a locale prefix (`/en-gb/`, `/fr-fr/`), or the country sibling of #2 shows two or more countries each above about 10% of sessions with conversion rates that differ severalfold. Then:
 
-A store on Shopify Markets or any locale-routed storefront serves several
-countries, prices and copy from one domain. Two signals, either one
-enough: the top URLs in Batch 1 #5 carry a locale prefix (`/en-gb/`,
-`/fr-fr/`, `/de-de/`), or the country sibling of #2 shows two or more
-countries each above about 10% of sessions with conversion rates that
-differ severalfold. When a store is multi-market:
+- The top market by sessions is the one the tests are written for. Say so in the data line and a `caveats` line.
+- Compare the market the browser was served with the top market. When they differ and a candidate depends on copy, price or layout, re-read the homepage and product page under the top market's prefix. Otherwise note the difference and carry on.
+- Rows with an empty `COUNTRY_CODE` that carry more than about 10% of sessions and convert near zero are not shoppers. Exclude them from every baseline and say so in one `caveats` line.
+- The create tool can't set a market or country. Write the condition in `setup.targeting` as a console follow-up ([draft creation](../create-drafts.md)), and never say a test is scoped to a market until that is done.
 
-- Treat the prefix (or the country) as the market. The top market by
-  sessions is the one the page is written for; say so in the data line
-  and the caveat.
-- Compare the market the walkthrough was served (`read_home.storefront`:
-  `country`, `routeRoot`, `pathPrefix`) with the top market. When they
-  differ and a candidate depends on copy, price or layout, Phase 2
-  re-reads the homepage and the PDP under the top market's prefix in one
-  batch; otherwise note the difference and carry on.
-- Rows with an empty COUNTRY_CODE that carry more than about 10% of
-  sessions and convert near zero are not shoppers: exclude them from
-  every baseline you cite and say so in one `caveats` line.
-- The create screen has no market or country field a skill can set
-  (location targeting is added in the console after creation): write the
-  per-market condition in `setup.targeting` as a console follow-up, per
-  `references/create-drafts.md`, and never claim the test is scoped to a
-  market until that is done.
+### Extra site stops (rare)
 
-### Phase 2 — Extra site stops (rare)
+The site read already covers the homepage, the policy pages and the goal's pages. Read one more page only when a surviving candidate depends on a surface nobody read: the top market's storefront, search (empty state, the top query from the data), a paid landing page, or a candidate's own URL. The question is the same as before: does the variation already exist, is the "problem" really a defect, and what does the page actually contain?
 
-Block 4 already read the homepage, the policy pages, and the goal's own
-surfaces from the data, so most runs skip this phase. Run it only when a
-surviving candidate depends on a surface nobody read: the top market's
-storefront when it differs from the one served (above), search (empty
-state, the #1 query from the data, typo tolerance; skip if search is not
-instrumented), a paid landing page, or a candidate-specific URL. On the
-run's tab, one `browser_batch` call per page (navigate → wait → the
-fitting bundled script or one `find`); no screenshots here either. The
-question per candidate is the same as in Block 4: does the proposed
-variant already exist? Is the "problem" actually a defect? What does the
-surface really contain? Record selectors and block containers for
-anything a variation would touch here too.
+The site read is at desktop size. Never make a mobile-layout claim from it; use the scroll and click data for those, and say in a `caveats` line that the mobile layout was not looked at when a test targets mobile.
 
-The site read is done at desktop size in either browser; never make
-mobile-layout claims from it — use the scroll/click query data for
-those. A mobile prototype's capture (built-in browser, phone size) is the
-place a mobile candidate is confirmed or killed on sight.
+## 2. Synthesis
 
-#### Browser efficiency rules
+Apply these in order.
 
-`references/site-validation.md` governs every browser call of the read
-(bundled scripts pasted as the files read, one page per call, chunked
-results, one fix-up per surface, no screenshots, one tab). Beyond it:
+1. **Kill** any candidate whose variation the read showed already exists on the site, or whose evidence the read or the data contradicted. Record it in `run.killed` with a plain reason a merchant can follow. Not being able to read a page is never a reason, and neither is a defect on the page (next rule).
+2. **Reclassify defects.** Copy contradicting policy, verified errors, broken pages and poor web vitals are defects, not tests: a candidate whose whole change is fixing one is dropped. A defect never removes a different test on the same page. That test stays and carries the defect as a one-line `fixFirst` note.
+3. **Split checkout and platform.** On a split-checkout store, kill every candidate with a checkout success metric or a change on a checkout page, and list none of them under `outsideGoal`. Then check every survivor against [platform restrictions](../platform-restrictions.md) for this store's platform.
+4. **Hold to the goal.** With a chosen goal, every test uses the goal's success metric. A survivor that most directly moves another metric goes under `outsideGoal` as one line (at most two), or is dropped. Don't stretch it to the goal's metric with a weaker mechanism. For All goals, rank across every primary metric in the catalogue.
+5. **Check the instrumentation under each candidate.** When the payment step is thin (Batch 1 #3 depth 3, or the #4 payment counter, under about a fifth of completed checkouts), a candidate whose evidence is a drop between checkout start and completion rests on a gap in the data. Drop it and add one `caveats` line saying the payment step is not fully tracked. Checkout conversion rate itself stays valid there; only step-level claims do not.
+6. **Rank** by evidence strength × traffic exposure × plausible effect, not novelty. Aim for 3 to 6 tests. If only 2 survive, ship 2.
+   - **With fewer than 2, look again before ending.** Go back through `run.killed` and restore any candidate dropped against rules 1 and 2. Then go back to the results already read for measured gaps on the goal's other pages, devices and traffic sources that were passed over for a stronger one, and carry the best of them through the same checks. This uses no new batch. A run that still has no test after this ends as "no tests" below; never pad it with a best practice that has no measured gap.
+7. **Label correlation.** Self-selected cohorts (search users, email traffic) justify running a test, never assuming the gap transfers. Mark that evidence `correlational`.
+8. **Express every survivor in the create screen's own fields** ([output format](../output-format.md)), with metrics from this run's catalogue. A candidate with no catalogue metric even by proxy, or an audience targeting can't select (anything beyond UTM fields, device type and country), is widened, reframed or killed here.
+9. **Write each test's traffic line** (`metricVolume`): the weekly volume of the event its success metric counts, in the test's own targeting, plus the fixed clause "Noibu shows the days to a verdict at setup". The battery's "Metric volume" section has the arithmetic. Never write a day count, a sample size or an expected lift.
+10. **Drafts already in Noibu.** Read the domain's tests once with `noibu_list_ab_tests`, all statuses.
+    - List DRAFT tests whose success metric matches the goal's (any metric for All goals), up to 5, newest first, in `drafts[]`: id, flag key, title, what the variation changes in one plain sentence, and surface. Tests in any other status are never listed.
+    - A candidate whose title matches a listed draft, or that changes the same element on the same page group, is dropped from `tests[]`. Its `why` moves to that draft's entry with `matchedCandidate`. A draft no candidate matched has `why: null`.
+    - A match removes that candidate, and the next-ranked surviving candidate takes its place. When matches leave fewer than 2 tests, rule 6's second look applies: a store that already drafted the top ideas is asking what comes after them.
+    - Each remaining test gets an `overlap` line when a RUNNING or PAUSED test sits on the same surface (title and status), or the site read found a third-party testing tool on the page. Otherwise `overlap` is null.
+11. **Give each test its prototype hints.** `prototypeComponent` is the component that fits the change (`sticky-bar`, `move-block`, `insert-block`, `replace-copy`, else `custom`; [components](../prototype/components.md)). `prototypeViewport` is `mobile` when the targeting or the evidence is mobile, else `desktop`. These are hints for a prototype the person may ask for later. The finder builds no prototype and takes no screenshots.
+12. **Never fabricate a number.** Every figure comes from a query, page or document in this run. An unmeasured baseline is "baseline shown at setup". Site facts come from the site read's record, never from how stores usually work.
 
-- Use one `find` for a single element the scripts do not cover, and
-  `get_page_text` only for a policy page the fetch-based read could not
-  get: on a homepage or collection page it costs thousands of tokens
-  that stay in context for the rest of the run.
-- A Chrome tab is opened only when a desktop prototype needs it.
+## 3. Build and deliver
 
-### Phase 3 — Synthesis
+1. Write `page.json` as [output format](../output-format.md) describes, with `route: "find"`, in the task's output folder. After a scripted read, the unedited record `walkthrough.json` sits beside it.
+2. Run `scripts/build_page.py page.json`. It validates the page and writes `candidates.json`, `report.json`, with drafts `drafts-table.md`, and with no tests `no-tests.md`. If it reports an error, fix `page.json` and run it again. Never hand-write or edit the files it writes.
+3. Build the board with the command the script printed, writing it where this session shows inline visualizations from, and show it inline in the reply as [the presentation reference](../../../querying-noibu-data/references/presentation.md) describes under "Build and render". Building the file is not delivering it: the person must see the board in the reply.
+4. The reply is the board shown inline, followed by the closing text the script printed, as written, and no other prose. Notes for the person belong in `caveats` before the build, not in chat. The closing text points at "the board above", so never send it without the board.
 
-Apply the inclusion rules, in this order:
+What the script prints decides the ending:
 
-1. Kill any candidate whose variant already exists on the site, or whose
-   evidence dissolved under validation. Do not include them in the document.
-2. Reclassify: anything that is simply wrong (copy contradicting policy,
-   verified errors, broken pages, poor web vitals) is a defect, not a test.
-   Fold a defect into a recommendation only as a one-line "Fix first" note
-   when it lives inside that test's surface.
-3. On a split-checkout store (Block 2), kill every candidate whose
-   success metric is a checkout metric or whose change sits on a checkout
-   page, and list none of them under "Outside your goal": the checkout
-   session is on another domain and the test could not measure it. Then
-   check every survivor against `references/platform-restrictions.md`
-   for this store's platform, as its "Finder synthesis" bullet says.
-4. Hold to the goal. When a goal was chosen, every test in "The tests"
-   uses the goal's success metric, because that is the question the user
-   asked. A survivor that most directly moves a different metric goes
-   under "Outside your goal" as one line (at most two such lines), or is
-   dropped; do not stretch it to the goal's metric with a weaker
-   mechanism. For "All goals", rank across every catalogue primary metric.
-5. Check the instrumentation under each candidate. When the payment step
-   is thin (Batch 1 #3 depth 3, or the #4 PAYMENT_INFO_SUBMITTED counter,
-   under about a fifth of completed checkouts), any candidate whose
-   evidence is a drop-off between checkout start and completion is built
-   on a gap in the data, not on shopper behaviour: drop it, and add one
-   `caveats` line saying the payment step is not fully tracked
-   and that fixing the instrumentation comes first. Checkout conversion
-   rate itself stays valid on such a domain (completes are counted); only
-   step-level claims are not.
-6. Rank the survivors by evidence strength × traffic exposure × plausible
-   effect, not novelty. Aim for 3 to 6 recommendations; if only 2 survive,
-   ship 2 and say why the bar was high.
-7. Label correlational evidence as such (self-selected cohorts like search
-   users or email traffic justify running a test, never assuming the gap
-   transfers).
-8. Express every survivor in the create-flow's own fields (the setup block
-   in `references/output-format.md`), with every success and secondary
-   metric taken from this run's catalogue. A candidate that cannot be
-   expressed there — no catalogue success metric even by proxy, or an audience that
-   targeting cannot select (anything beyond UTM fields, device type, and
-   country) — gets widened,
-   reframed, or killed at this step, never shipped with fields the setup
-   screen does not have.
-9. Write each test's traffic line (`metricVolume`): how many sessions a
-   week, in the test's own targeting, reach the event its success metric
-   counts (add to cart, checkout completion, or the page group or URL),
-   from Batch 1 #3 and #8 divided by the weeks in the window, rounded to
-   two significant figures, plus the fixed clause "Noibu shows the days
-   to a verdict at setup". When a candidate would be defensible on two
-   supported metrics, pick the one with more weekly events and say so in
-   one clause. Never write a day count, a required sample size, or an
-   expected lift: the product computes "About N days to reach a verdict"
-   from real traffic once the draft exists, and a number of yours next to
-   it would be the one the merchant remembers. The battery's "Metric
-   volume" section has the arithmetic.
-10. **Drafts already in Noibu.** One `noibu_list_ab_tests` (all statuses; in Block 4 when the
-   domain's test list has not been read yet). Then:
-   - **Listed drafts:** status DRAFT (RUNNING, STOPPED and any other status are never listed), whose
-     primary success metric matches the goal's metric (any metric for "All goals"), up to 5, newest
-     first. Each goes into `page.json` `drafts[]` with its id, flag key, title, what the variation
-     changes (its variation description, else its hypothesis, in one plain sentence) and surface.
-   - **De-duplicate:** a candidate whose title matches a listed draft, or that changes the same
-     element on the same page group, is dropped from `tests[]`; its `why` moves to that draft's
-     entry (`why`, `matchedCandidate`). A draft with no matching candidate has `why: null`.
-   - **Overlap line** for each remaining test when something applies: a RUNNING test on the same
-     surface (title and status), or a third-party testing tool the walkthrough found. Omit the line
-     when nothing applies.
-11. Never fabricate numbers. Every figure in the output must come from a
-   query, page, or document from this run. If a baseline was not measured,
-   write "baseline shown at setup". Site facts come from the script JSONs
-   of Blocks 3 and 4 (and Phase 2) verbatim, never from memory of how
-   stores usually work.
+- **Tests:** the board shown inline, then the printed line. When drafts exist, its second line says how many and how to ask for them.
+- **No tests:** no board. The script first asks for the second look in synthesis rule 6. If that changes nothing, send the contents of `no-tests.md` as the whole reply, as written. It says that no new test was found, lists what was checked and dropped with the reasons from `run.killed`, shows the drafts when there are any, and says what the person can do next. Never send the drafts table or the notes alone: a reply that doesn't say there are no new tests, and why, reads as a broken run.
 
-### Phase 4 — Prototype check (no screenshots)
+The board is only ever the renderer's output. Never write the board's HTML yourself, and never draw a look-alike with your own buttons: a hand-made button carries no verified hash, so Create can't be checked against the test the person read. If a script reports an error in `page.json`, fix `page.json` and run it again. Never edit, copy-and-change or patch a bundled script, and never substitute one from another copy of the plugin. If `build_page.py` says the plugin install is incomplete or out of date, stop building: give the tests as plain text and tell the person the Noibu plugin needs reinstalling or updating.
 
-The finder takes no screenshots: a test is seen working in its prototype, built only when the
-person asks (`references/prototype/README.md`). Every test and every listed draft gets a
-prototype, so Phase 4 decides nothing about whether; it records the hints the prototype starts
-from:
+When the scripts can't be run at all, or the board can't be shown, give the same tests in chat as plain text: for each, what to change, why, the success metric and the targeting. Say that the board could not be built here and that the person can ask for a test to be created by name.
 
-- `prototypeComponent`: the library component that fits (`sticky-bar`, `move-block`,
-  `insert-block`, `replace-copy`), or `custom` for anything else
-  (`references/prototype/components.md`);
-- `prototypeViewport`: `mobile` when the targeting or the evidence is mobile, else `desktop`;
-- a selector the design depends on that the read returned as `null` gets one fix-up `find` in the
-  same message (the one allowed per surface); still missing is fine: the capture reads the page
-  again when the prototype is built.
+The finder creates nothing in Noibu. A test is created only when the person asks ([draft creation](../create-drafts.md)).
 
-This phase also writes `walkthrough.json` in the working directory: every script JSON from Blocks
-3 and 4 (and Phase 2, and `probe_theme`), chunks concatenated, unedited, under the script's name
-(`references/site-validation.md`, "The record"). Never paraphrase the site read into prose.
+A scheduled run ends the same way: the board, and its buttons wait for whoever opens it.
 
-### Phase 5 — Build and deliver
+## The narrow pass (one requested test)
 
-Write `page.json` exactly per `references/output-format.md` (every test's `setup` and
-`createInput` say the same thing: `references/create-drafts.md`), including `route: "find"`,
-`drafts[]`, each test's `origin: "finder"`, `prototypeComponent`, `prototypeViewport` and `handoff` block, and the `run`
-block. Build with `python <skill-dir>/scripts/build_page.py page.json`: it writes `candidates.json`
-(merging `walkthrough.json`), `findings-card.html` and, with drafts, `drafts-table.md`. Nothing is published.
+One described change, checked quickly.
 
-In ONE message, with the final task updates and each browser tab left as it is (the prototype
-reuses it; close a Chrome tab this run opened and no longer needs), render the findings card and
-end the turn as `references/findings-card.md` says ("How it is built and rendered"). No follow-up
-question of your own: the buttons are the follow-up.
+1. **Check the platform first.** Run the described change through [platform restrictions](../platform-restrictions.md). A change that fails gets that file's answer for a requested test.
+2. **Read.** The readiness reads; Batch 1's queries scoped to the change's page group and to the metric the person named, or the most direct catalogue metric for the change (ask only when two are equally direct); `noibu_list_ab_tests`; and the site read of that one page. No goal question, and no Batch 2 unless the hypothesis needs a number that is missing.
+3. **Check.** If the change is already visible on the page, say so in one line, stop, and offer to find other tests. If it matches a DRAFT (same title, or the same element on the same page group), say so in one line and give that draft's link instead of writing a new test.
+4. **Write** `page.json` with `route: "requested"` and one test: `origin: "user"`, a title naming the change, `what` from the request, and `why: null`. A requested test never shows data as its reason: the numbers read here go into `metricVolume` and the hypothesis only. The hypothesis states the mechanism and that the change was requested directly.
+5. **Build** `page.json` with `scripts/build_page.py`, with the test's `prototypeComponent` and `prototypeViewport` set. Show no board yet.
+6. **Open the prototype** of that test, as [the prototype reference](../prototype/README.md) describes for a requested test. This pass has already said its opening line, so the prototype says none.
 
-The finder never creates a test, a prototype or a branch. A draft is created only by a "Create
-A/B test in Noibu" click or by a build's Stage 2a; a prototype only by a "Preview test" click or route B.
+If the prototype can't be built at all (the scripts can't run, or files can't be written), build and deliver the one-test board as above instead and say in one line that a prototype could not be built here.
 
-An unattended or scheduled run ends the same way: the card renders and its buttons wait for
-whoever opens the chat.
-
-### Narrow pass (route B, "Create a specific A/B test")
-
-One described change, checked fast, then straight into its prototype:
-
-1. **Resolve and read.** Reuse Stage 0's domain. In one message: the readiness reads
-   (`references/noibu-query-battery.md`, "Readiness"), Batch 1's queries scoped to the change's
-   page group and the metric the person named (or the most direct catalogue metric for the change,
-   chosen per `references/output-format.md`; ask only if two are equally direct; its goal file
-   under `references/goals/` says which results matter), one
-   `noibu_list_ab_tests`, and the site read of that one page (`read_home` for the storefront,
-   then the fitting surface script, plus `probe_theme.js`), in the run's tab. No goal question, no
-   Batch 2 unless a number the hypothesis needs is missing.
-2. **Check.** Does the change already exist (visible on the page)? Then say so in one line and
-   stop, offering route A. Does it match a DRAFT (title or same element on the same page group)?
-   Say so in one line and continue with that draft (prototype entry E1d). Platform and blast
-   radius were checked before the pass (SKILL.md, Stage 1 step 3).
-3. **Write** `page.json` with `route: "requested"` and one test: `origin: "user"`, the title naming
-   the change, `what` from the request, `why: null` (route B never shows data as the reason; the
-   numbers read here go into `metricVolume` and the hypothesis only), `setup`, `createInput`
-   (hypothesis: the mechanism, and that it was requested directly),
-   `prototypeComponent`, `prototypeViewport`. Build (`build_page.py page.json`); no card.
-4. **Open the prototype** (`references/prototype/README.md`, entry E4), reusing the tab.
-
-The pass's first message starts with this line, word for word, and creates the task "Check the
-change against your data and store" (SKILL.md, "The task list"):
+The pass's first message starts with this line, as written:
 
 > This may take a while. I'll check the change against your data and your live store, then build a prototype for you to try.
 
-With no browser, "against your data, then build". The prototype that follows adds its own tasks
-but says no second opening line. No browser: the pass runs on data and the
-prototype is composed from the code, or from an outline of the page (`references/prototype/components.md`).
+With no browser: "This may take a while. I'll check the change against your data, then build a prototype for you to try." The prototype is then composed from the store's code, or from an outline of the page.

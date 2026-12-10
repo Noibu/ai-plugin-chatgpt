@@ -1,22 +1,29 @@
-// STAGE capture_blocks — the prototype's reference capture (references/prototype/capture.md).
-// Run on the test's surface after the dismiss_consent, settle_capture and probe_theme stages, at the
-// prototype's viewport (mobile preset in the built-in browser, or desktop in Chrome). Scrolls to the
-// top, then returns: viewport, docHeight, header {selector, top, height, sticky, cartRect, badgeRect},
+// STAGE capture_blocks — the prototype's reference capture. Runs in the capture bundle on the
+// test's surface, after dismiss_consent, settle_capture and probe_theme, at whatever size the
+// browser window has: it records that size and never assumes a phone. Scrolls to the top, then
+// returns: level "scripted", url (no query string), viewport {width, height, dpr, name},
+// docHeight, signedIn (true / false / null when it cannot tell), header {selector, top, height, sticky, background, cartRect, badgeRect},
 // blocks [{id, role, selector, top, height, text, items [{id, kind, label, selector, rect, rebuild, style}]}],
-// overlays [{kind, selector, presentInDom, visible}], tokens, copy {title, price, atc, variant, imageRect},
-// siteCopy (short visible lines of the buy box, for the copy rules). All coordinates are CSS px:
-// block top in document coordinates, item rects relative to their block's top-left.
-// Rules from the Noibu Shop session: the buy box is scoped to the product information region (never
-// [class*=card] from the root), and ids are read with getAttribute('id') (a form's input[name=id]
-// shadows el.id). The output is large: read every chunk with (window.__nw||'').slice(900*k, 900*(k+1)).
+// overlays [{kind, selector, presentInDom, visible, rect?}], tokens, copy {title, price, atc,
+// variant, imageRect}, siteCopy (short visible lines of the buy box, for the copy rules).
+// All coordinates are CSS px: block top in document coordinates, item rects relative to their
+// block's top-left, header cartRect / badgeRect relative to the header's top-left.
+// viewport.name is "desktop" at 700 px and wider, else "narrow": a narrow window is the
+// window's width, not a phone (no touch, no phone user agent), so nothing here says "mobile".
+// Page text goes through capText (no account regions, emails, phone-like numbers or greetings
+// by name); no form field value is read, only the label of a submit button and the checked option's name.
+// Selector rules: the buy box is scoped to the product information region (never [class*=card]
+// from the root), and ids are read with getAttribute('id') (a form's input[name=id] shadows el.id).
+// A capture's changes still on the page (a hidden header, held sticky elements) would be measured as the page.
+if (q('#nb-shoot-style')) return emit({ level: 'scripted', error: 'an earlier capture is still applied to this page: run unshoot or reload, then run the capture again' });
 scrollTo({ top: 0, behavior: 'instant' });
 await sleep(400);
 const vw = innerWidth, vh = innerHeight;
 const docH = Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0);
 const R = (r) => ({ x: Math.round(r.left), y: Math.round(r.top + scrollY), w: Math.round(r.width), h: Math.round(r.height) });
-const opaque = (el) => { for (let p = el; p && p.nodeType === 1; p = p.parentElement) { const c = getComputedStyle(p).backgroundColor; if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return 'rgb(255, 255, 255)'; };
-const styleOf = (el) => { const cs = getComputedStyle(el); return { bg: opaque(el), color: cs.color, font: cs.fontFamily.slice(0, 80), size: cs.fontSize, weight: cs.fontWeight, transform: cs.textTransform, radius: cs.borderRadius, letterSpacing: cs.letterSpacing }; };
-const out = { url: location.origin + location.pathname, viewport: { width: vw, height: vh, name: vw < 700 ? 'mobile' : 'desktop' }, docHeight: docH };
+const styleOf = (el) => { const cs = getComputedStyle(el); return { bg: capOpaque(el), color: cs.color, font: cs.fontFamily.slice(0, 80), size: cs.fontSize, weight: cs.fontWeight, transform: cs.textTransform, radius: cs.borderRadius, letterSpacing: cs.letterSpacing }; };
+const buttonLabel = (e) => (/^(submit|button)$/i.test(e.getAttribute('type') || '') && e.tagName === 'INPUT' ? e.value : '') || '';
+const out = { level: 'scripted', url: location.origin + location.pathname, viewport: { width: vw, height: vh, dpr: window.devicePixelRatio || 1, name: vw >= 700 ? 'desktop' : 'narrow' }, docHeight: docH };
 
 const hdr0 = [q('header'), q('[role="banner"]'), q('sticky-header'), q('#shopify-section-header'), q('.shopify-section-header'), q('.header-wrapper')].find((e) => e && vis(e));
 let hdrEl = null;
@@ -24,7 +31,7 @@ if (hdr0) {
   hdrEl = hdr0;
   for (let p = hdr0; p && p !== document.body; p = p.parentElement) { if (/sticky|fixed/.test(getComputedStyle(p).position)) { hdrEl = p; break; } }
   const r = hdrEl.getBoundingClientRect();
-  out.header = { selector: sel(hdrEl), top: Math.max(0, Math.round(r.top + scrollY)), height: Math.round(r.height), sticky: /sticky|fixed/.test(getComputedStyle(hdrEl).position) };
+  out.header = { selector: sel(hdrEl), top: Math.max(0, Math.round(r.top + scrollY)), height: Math.round(r.height), sticky: /sticky|fixed/.test(getComputedStyle(hdrEl).position), background: capOpaque(hdr0, '#ffffff') };
   const cart = qa('a[href$="/cart"], a[href*="/cart"], cart-icon, #cart-icon-bubble, [aria-label*="cart" i], [aria-label*="bag" i]', hdrEl).find(vis);
   if (cart) {
     const c = cart.getBoundingClientRect(), h = hdrEl.getBoundingClientRect();
@@ -33,6 +40,17 @@ if (hdr0) {
     if (badge) { const bb = badge.getBoundingClientRect(); out.header.badgeRect = { x: Math.round(bb.left - h.left), y: Math.round(bb.top - h.top), w: Math.round(bb.width), h: Math.round(bb.height) }; }
   }
 }
+
+// Is the browser signed in to the store? Truthiness only: no customer id, name or email is read.
+// true / false on Shopify, true when a sign-out link is on the page, else null (cannot tell).
+let signedIn = null;
+try {
+  const sa = window.ShopifyAnalytics && window.ShopifyAnalytics.meta && window.ShopifyAnalytics.meta.page;
+  if ((window.__st && window.__st.cid) || (sa && sa.customerId)) signedIn = true;
+  else if (qa('a[href*="logout" i], a[href*="log-out" i], a[href*="signout" i], a[href*="sign_out" i], a[href*="sign-out" i]').length) signedIn = true;
+  else if (window.Shopify && window.Shopify.shop) signedIn = false;
+} catch (e) {}
+out.signedIn = signedIn;
 
 const main = q('main') || q('#MainContent') || document.body;
 const pf = productForm();
@@ -69,11 +87,12 @@ const roleOf = (el) => {
 };
 const usedIds = new Set();
 const bid = (el, role, i) => { let base = role === 'section' ? 'block' + (i + 1) : role; let id = base, n = 2; while (usedIds.has(id)) id = base + n++; usedIds.add(id); return id; };
+const accountLink = (e) => /\/(account|customer)/i.test(e.getAttribute('href') || '');
 out.blocks = els.slice(0, 24).map((el, i) => {
   const r = el.getBoundingClientRect();
   const role = roleOf(el);
   const top = Math.round(r.top + scrollY);
-  const b = { id: bid(el, role, i), role, selector: sel(el), top, height: Math.round(r.height), text: txt(el, 90) };
+  const b = { id: bid(el, role, i), role, selector: sel(el), top, height: Math.round(r.height), text: capText(el, 90) };
   const items = [];
   const itemIds = new Set();
   const add = (e, kind, rebuild) => {
@@ -82,7 +101,8 @@ out.blocks = els.slice(0, 24).map((el, i) => {
     let id = kind === 'atc' ? 'atc' : kind + (items.filter((x) => x.kind === kind).length + 1);
     if (itemIds.has(id)) id = b.id + '-' + id;
     itemIds.add(id);
-    items.push({ id, kind, label: (txt(e, 50) || e.getAttribute('aria-label') || e.value || '').slice(0, 50), selector: sel(e), rebuild: !!rebuild,
+    const label = accountLink(e) ? 'Account' : (capText(e, 50) || capScrub(e.getAttribute('aria-label')) || buttonLabel(e)).slice(0, 50);
+    items.push({ id, kind, label, selector: sel(e), rebuild: !!rebuild,
       rect: { x: Math.round(ir.left), y: Math.round(ir.top + scrollY - top), w: Math.round(ir.width), h: Math.round(ir.height) }, style: styleOf(e) });
   };
   if (atcEl && el.contains(atcEl)) add(atcEl, 'atc', true);
@@ -116,16 +136,20 @@ qa('sticky-add-to-cart, [class*="sticky-add" i], [class*="sticky-atc" i], [id*="
 qa('[class*="free-shipping" i], [class*="shipping-bar" i]').slice(0, 2).forEach((e) => ov.push({ kind: 'free-shipping-bar', selector: sel(e), presentInDom: true, visible: vis(e) }));
 qa('[class*="quick-add" i], quick-add-modal').slice(0, 2).forEach((e) => ov.push({ kind: 'quick-add', selector: sel(e), presentInDom: true, visible: vis(e) }));
 out.overlays = ov;
+// shoot_next reports, at every scroll position, whether each native component is showing.
+nbSave({ overlays: [...new Set(ov.filter((o) => o.kind !== 'chat' && o.selector).map((o) => o.selector))] });
 const bodyCs = getComputedStyle(document.body);
 const p0 = qa('p', main).find((e) => vis(e) && txt(e, 200).length > 40) || document.body;
-out.tokens = { bg: opaque(document.body), text: { color: getComputedStyle(p0).color, font: getComputedStyle(p0).fontFamily.slice(0, 80), size: getComputedStyle(p0).fontSize }, font: bodyCs.fontFamily.slice(0, 80) };
+out.tokens = { bg: capOpaque(document.body), text: { color: getComputedStyle(p0).color, font: getComputedStyle(p0).fontFamily.slice(0, 80), size: getComputedStyle(p0).fontSize }, font: bodyCs.fontFamily.slice(0, 80) };
 if (atcEl) { const s = styleOf(atcEl); s.bg = getComputedStyle(atcEl).backgroundColor !== 'rgba(0, 0, 0, 0)' ? getComputedStyle(atcEl).backgroundColor : s.bg; s.height = Math.round(atcEl.getBoundingClientRect().height) + 'px'; out.tokens.atc = s; }
 if (pf.h1) out.tokens.title = styleOf(pf.h1);
 const gal = qa('img', main).filter((i) => vis(i) && i.getBoundingClientRect().width > 0.4 * vw).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
 const priceEl = pf.info ? qa('.price, [class*="price" i]', pf.info).find((e) => vis(e) && /\d/.test(txt(e, 30))) : null;
 const varEl = pf.form ? qa('select option:checked, input[type="radio"]:checked + label, input[type="radio"]:checked', pf.form).find(Boolean) : null;
-out.copy = { title: pf.h1 ? txt(pf.h1, 90) : null, price: priceEl ? (txt(priceEl, 40).match(/[^\d]{0,4}\d[\d,.]*\S*/) || [txt(priceEl, 20)])[0] : null,
-  atc: atcEl ? (txt(atcEl, 40) || atcEl.value || 'Add to cart') : null, variant: varEl ? (txt(varEl, 40) || varEl.value || null) : null,
+out.copy = { title: pf.h1 ? capText(pf.h1, 90) : null, price: priceEl ? (txt(priceEl, 40).match(/[^\d]{0,4}\d[\d,.]*\S*/) || [txt(priceEl, 20)])[0] : null,
+  atc: atcEl ? (capText(atcEl, 40) || buttonLabel(atcEl) || 'Add to cart') : null, variant: varEl ? (capText(varEl, 40) || (varEl.tagName === 'INPUT' ? capScrub(varEl.value).slice(0, 40) : '') || null) : null,
   imageRect: gal ? R(gal.getBoundingClientRect()) : null };
-out.siteCopy = [...new Set([...(pf.info ? (pf.info.innerText || '').split(/\n+/) : []), ...els.slice(0, 2).flatMap((e) => (e.innerText || '').split(/\n+/))].map((s) => clean(s)).filter((s) => s.length > 3 && s.length < 70))].slice(0, 14);
-return emit(out, 9000);
+// Lines of the buy box and the first two blocks. A line that held anything capScrub removes is left out whole.
+const lineSource = (e) => { if (!e || !capText(e, 5)) return []; let t = e.innerText || ''; for (const a of qa(capAccountSel, e)) { const s = a.innerText || ''; if (s.trim() && s.length < 200) t = t.split(s).join('\n'); } return t.split(/\n+/); };
+out.siteCopy = [...new Set([...lineSource(pf.info), ...els.slice(0, 2).flatMap(lineSource)].map((s) => clean(s)).filter((s) => s.length > 3 && s.length < 70 && capScrub(s) === s))].slice(0, 14);
+return emit(out);

@@ -1,35 +1,30 @@
-# The edit engine (typed changes while `editing`)
+# The edit engine (typed changes while a prototype is being edited)
 
-Every typed message while a prototype is `editing` that is not a button phrase comes here (the
-precedence list is in README.md, "The loop"). One message is one version, even with several
-changes in it.
+Every message the person types while a prototype's `state.json` says `editing` comes here, unless it is one of the phrases [the prototype overview](README.md) handles first. One message is one version, even with several changes in it.
+
+Sentences marked "as written" and question text in this file are fixed wording. A pick-one question follows the shared convention: ask with the session's native user-question tool when one is exposed, otherwise list the same options in chat, then wait. Never pick for the person.
 
 ## 1. Classify
 
 | Class | Examples | Action |
 |---|---|---|
 | Design edit | "make the bar black", "move it to the top", "drop the price", "bigger button", "put reviews above the description" | steps 2 to 5 |
-| Question | "what happens on desktop?", "does it cover the chat?" | one or two sentences from the spec and capture; no rebuild, no card |
-| Confirm | "looks good", "that's the one" | README.md, "Exits", Confirm |
+| Question | "what happens on desktop?", "does it cover the chat?" | one or two sentences from the spec and the capture; no rebuild |
+| Confirm | "looks good", "that's the one" | the confirm step in [the prototype overview](README.md) |
 | Navigation | "undo", "go back to version 2", "start over", "show me two options" | section 6 |
-| Share / feedback | "send this to my team", "what did they say" | `share-and-feedback.md` |
-| Test-level change | "measure checkout instead", "target desktop too", "rename it" | README.md precedence item 3 (`createInput` edit) |
-| Different test | "actually test the cart page" | leave the loop (README.md precedence item 5) |
+| Share or feedback | "send this to my team", "what did they say" | [publishing and sharing](publish.md) |
+| Test-level change | "measure checkout instead", "target desktop too", "rename it" | a change to the test, not the design: [the prototype overview](README.md) |
+| Different test | "actually test the cart page" | leave the loop: [the prototype overview](README.md) |
 
 ## 2. Resolve the target
 
-Against the spec and the capture: "the bar", "it", "the button" mean the most recently edited
-component unless the message names another; block names come from `capture.json` roles and text
-("the reviews", "the description"). Colors map to the store's own tokens first (`tokens.atc.bg`,
-`tokens.text.color`, `tokens.bg`), named colors next, hex last.
+Read the message against the spec and the capture. "The bar", "it" and "the button" mean the most recently edited component unless the message names another. Block names come from `capture.json` roles and text ("the reviews", "the description"). Colors map to the store's own tokens first (`tokens.atc.bg`, `tokens.text.color`, `tokens.bg`), named colors next, hex last.
 
-Ask a clarifying question (one `AskUserQuestion`) only when two readings build visibly different
-things ("make it bigger": the bar or the button?). Otherwise pick the likelier reading and state
-the assumption in the reply.
+Ask one clarifying pick-one question only when two readings build visibly different things ("make it bigger": the bar or the button?). Otherwise pick the likelier reading and state the assumption in the reply.
 
 ## 3. Map to ops (seed phrases)
 
-| The merchant says | Ops |
+| The person says | Ops |
 |---|---|
 | "show it from the first screen", "always visible" | `set trigger.mode = from-load` |
 | "only after they scroll past the button" | `set trigger.mode = after-buybox` |
@@ -53,55 +48,44 @@ the assumption in the reply.
 | a change no library prop covers on a library component ("make the sticky bar show reviews") | `remove` the library component and `add` a `custom` one that reproduces it plus the change |
 | a new idea within the same test ("also add quick add on the cards") | `add` a `custom` component to the same variation |
 
-Nothing the merchant asks for is out of reach of the prototype: what isn't a library prop is a
-`custom` edit. Only the copy rules and blast-radius rules below can refuse an edit.
+Nothing the person asks for is out of reach of the prototype: what isn't a library prop is a `custom` edit ([components](components.md)). Only the copy rules and the blast-radius rules below can refuse an edit.
 
-Write the ops file and run `validate_spec.py apply` (`spec-schema.md`, "Patch ops") with the
-merchant's words as `--utterance` and one plain sentence as `--summary`.
+Write the ops file and run `validate_spec.py apply` ([the design spec](spec-schema.md), "Patch ops") with the person's words as `--utterance` and one plain sentence as `--summary`.
+
+A `replace-copy` needs something to change on the page. On a page shown from screenshots it is the captured item with that id. On a composed page it is the element marked `data-nb-item="<itemId>"` in `built/<block>.html` (the add-to-cart button, marked `data-role="atc"`, is item `atc`). The builder stops with a message when neither exists.
 
 ## 4. On a rejection
 
-The script prints `rejected: <reason>` and writes nothing. Reply in one or two lines: the rule in
-plain words and the closest allowed design ("I can't add “only 3 left”: the store doesn't show a
-stock count, and the prototype never adds urgency. I can keep “Buy now” on its own."). Build
-nothing.
+The script prints `rejected: <reason>` and writes nothing. Reply in one or two lines: the rule in plain words and the closest allowed design ("I can't add “only 3 left”: the store doesn't show a stock count, and the prototype never adds urgency. I can keep “Buy now” on its own."). Build nothing.
 
 ## 5. On success
 
-Rebuild (`build_prototype.py`), republish the same file, reply (README.md, "The loop": what
-changed plus any assumption, then "Anything else to change?"). After 8 user edits
-the script appends "(suggest confirming)": add "If this is the one, say "I'm happy with this design"." to the
-reply once.
+1. Rebuild with [`build_prototype.py`](../../scripts/prototype/build_prototype.py). If it prints `not built: <reason>`, fix what it names, or undo the version and say why in one line.
+2. Publish the new page to the same place as before ([publishing and sharing](publish.md)).
+3. Reply with what changed and any assumption, then this line, as written: "Anything else to change?"
+
+After 8 edits by the person the script appends `(suggest confirming)` to its output. Add this to the reply once, as written: "If this is the one, say "I'm happy with this design"."
 
 ## Copy rules
 
 - `cta.label: inherit` (the page's own wording) is the default and the recommended state.
-- Text the merchant types is accepted as `source: "user"`, logged, and shown in the Stage 2 and 4
-  summaries and the pull request as "copy supplied by the merchant".
+- Text the person types is accepted as `source: "user"` and logged. It is recorded with the design as copy supplied by the merchant.
 - Text marked `source: "site-copy"` must appear on the captured page.
-- Never invent claims, thresholds, discounts, urgency or scarcity. Urgency and stock claims
-  ("only 3 left", "selling fast", "ends tonight") are rejected unless the page already shows them.
-  Other factual-looking text the merchant types (a number, a price, "free", a guarantee) needs one
-  question first: "Is “<text>” accurate, and where does it appear on your site?" On a yes with a
-  place, add `claimCheck: {accurate: true, where}` to the op and apply; on a no, drop it.
-- Pre-order, sold-out and variant-gated products: the bar reflects the page's own state, because
-  its button proxies the real one.
+- Never invent claims, thresholds, discounts, urgency or scarcity. Urgency and stock claims ("only 3 left", "selling fast", "ends tonight") are rejected unless the page already shows them.
+- Other factual-looking text the person types (a number, a price, "free", a guarantee) needs one question first, as written: "Is “<text>” accurate, and where does it appear on your site?" On a yes with a place, add `claimCheck: {accurate: true, where}` to the op and apply. On a no, drop it.
+- Pre-order, sold-out and variant-gated products: the bar reflects the page's own state, because its button stands in for the real one.
 
 ## Blast radius (these reject edits)
 
-`references/platform-restrictions.md` applies to the prototype too: no checkout or
-anything past the cart, no cart logic, prices, discounts, inventory or variant logic, no
-product-specific values hardcoded into shared templates, no third-party scripts, nothing outside
-the tested element. Name the rule in plain words and offer the nearest allowed design.
+[The platform restrictions](../platform-restrictions.md) apply to the prototype too: no checkout or anything past the cart, no cart logic, prices, discounts, inventory or variant logic, no product-specific values hardcoded into shared templates, no third-party scripts, nothing outside the tested element. Name the rule in plain words and offer the nearest allowed design.
 
 ## 6. Navigation
 
-- `undo` → `validate_spec.py undo` (restores the previous version as a new one).
-- "go back to version N" → `validate_spec.py restore <dir> N` (history is never deleted).
-- "start over" → `validate_spec.py restore <dir> 1`, then say the design is back to the first
-  version.
-- "show me two options" → `copy-variation` (C, then D; never more than three variations).
-- At 25 versions the script stops accepting edits: ask the merchant to confirm or start over.
-- A design edit after a confirm puts `state` back to `editing` (the script does this).
+- "undo": `validate_spec.py undo <dir>` restores the previous version as a new one.
+- "go back to version N": `validate_spec.py restore <dir> N`. History is never deleted.
+- "start over": `validate_spec.py restore <dir> 1`, then say the design is back to the first version.
+- "show me two options": `copy-variation` (C, then D; never more than three variations).
+- At 25 versions the script stops accepting edits: ask the person to confirm or start over.
+- A design edit after a confirm puts `state` back to `editing`. The script does this, and the design must be confirmed again before it is recorded.
 
-The test table for this file is `edit-engine-tests.md`.
+Each of these is a new version: rebuild and publish as in step 5.

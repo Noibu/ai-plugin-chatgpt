@@ -1,6 +1,6 @@
 interface:
-  display_name: "A/B Test Opportunities"
-  short_description: "Find supported experiments and create selected drafts"
+  display_name: "A/B Testing"
+  short_description: "Find, preview and create A/B tests in Noibu"
 
 dependencies:
   tools:

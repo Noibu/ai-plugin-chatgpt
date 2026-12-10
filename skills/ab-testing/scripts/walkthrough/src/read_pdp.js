@@ -2,7 +2,6 @@
 // header / mega-menu product card): what is above the fold, the CTA and its state,
 // shipping/returns copy near the buy box (verbatim), third-party widgets, and the
 // selectors + block containers a variation on this surface would touch.
-// Returns chunk 1 of a JSON string; the batch reads chunks 2-4 from window.__nw.
 const out = { url: location.pathname, platform: platform(), title: null, price: null, inStock: null, aboveFold: {}, cta: null, variantSelector: null, shippingReturnsCopy: [], expressPayOnPdp: [], widgets: [], selectors: {}, selectedVariantId: null, notes: [], overlays: null };
 out.overlays = await dismissOverlays();
 const { form, h1, info, candidates } = productForm();

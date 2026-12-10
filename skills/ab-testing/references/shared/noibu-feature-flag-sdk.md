@@ -5,8 +5,9 @@ and restates nothing from it; when the product moves, this file changes
 and the rest of the skill does not.
 
 Sources: help.noibu.com articles 1676106141 and 1868677576 (re-read them if
-the product has moved on), the `querying-noibu-data/references/ab-tests.md`
-reference for what the platform records, and one customer implementation
+the product has moved on), the
+[A/B results reference](../../../querying-noibu-data/references/ab-tests.md)
+for what the platform records, and one customer implementation
 observed in the field (marked as such below). Where this file says
 "documented", the developer docs say it; where it says "observed", one
 store's code does it and it has to be confirmed against the console's own

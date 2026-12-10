@@ -2,7 +2,6 @@
 // sort and options, filters, product cards (found generically: the grid cell around each
 // product link, so custom card elements count too), quick add on cards (if it exists, any
 // "add quick add" candidate dies), merchandising platform, and card selectors + containers.
-// Returns chunk 1 of a JSON string; the batch reads chunks 2-4 from window.__nw.
 const out = { url: location.pathname, platform: platform(), title: null, productCountText: null, sort: null, filters: null, cards: { count: 0, aboveFold: 0, sample: [] }, quickAdd: null, merchandising: [], selectors: {}, notes: [], overlays: null };
 out.overlays = await dismissOverlays();
 const h1 = qa('h1').find(vis); out.title = h1 ? txt(h1, 60) : document.title.slice(0, 60);
@@ -31,7 +30,7 @@ out.cards.count = cards.length;
 out.cards.aboveFold = cards.filter((c) => vis(c) && aboveFold(c)).length;
 out.cards.sample = cards.slice(0, 4).map((c) => { const a = q('a[href]', c); const p = qa('[class*="price" i]', c).find(vis); const link = qa('a[href*="/product"], a[href*="/p/"]', c).find((a) => txt(a, 40) && !/buy|off|sale|new/i.test(txt(a, 40))) ; const img = q('img[alt]', c); const title = (c.closest('[aria-label]') && (c.closest('[aria-label]').getAttribute('aria-label') || '').replace(/^product /i, '')) || (link && txt(link, 40)) || (img && img.alt.slice(0, 40)) || txt(q('h2, h3, [class*="title" i]', c), 40) || '?'; return title.slice(0, 40) + ' | ' + (p ? txt(p, 30) : 'no price') + (qa('[class*="badge" i], [class*="label" i]', c).find(vis) ? ' | badge: ' + txt(qa('[class*="badge" i], [class*="label" i]', c).find(vis), 30) : ''); });
 if (cards[0]) { out.selectors.productCard = rec(cards[0]); const img = q('img', cards[0]); if (img) out.selectors.cardImage = rec(img); const pr = qa('[class*="price" i]', cards[0]).find(vis); if (pr) out.selectors.cardPrice = rec(pr); }
-if (!cards.length) out.notes.push('no product cards recognized; run one find for "product card" in the fix-up batch to get its selector');
+if (!cards.length) out.notes.push('no product cards recognized; take the card selector from a snapshot of this page instead');
 // Quick add on cards (hidden hover-only controls count as present).
 const qaBtn = cards.slice(0, 12).map((c) => qa('button, a, form[action*="/cart/add"] [type="submit"], ' + cx('quick,add-to-cart') + ', [data-quick-add], quick-shop-toggle button, quick-add-button', c).find((el) => /quick|add to (cart|bag)|^\+$|choose options|^add$/i.test(txt(el, 40) || el.getAttribute('aria-label') || '') || /quick-?(add|shop|view|buy)|add-to-cart/i.test(el.className + ' ' + el.id))).find(Boolean);
 const sizeForms = cards.slice(0, 12).reduce((n, c) => n + qa('form[action*="/cart/add"]', c).length, 0);

@@ -2,7 +2,8 @@
 // drawer when the store has no cart page (some redirect /cart to a drawer over the
 // homepage). Items, shipping messaging verbatim, free-shipping progress, promo field,
 // estimator, checkout CTA, express pay, upsells, extras, remove control, selectors.
-// Returns chunk 1 of a JSON string; the batch reads chunks 2-4 from window.__nw.
+// Product lines come from the cart itself (titles, prices); line item properties, the cart
+// note and anything typed into a field are never returned, and text is masked with noPii.
 const out = { url: location.pathname, platform: platform(), surface: null, itemCount: null, subtotal: null, itemsInCart: null, shippingMessages: [], freeShippingProgress: null, promoField: null, shippingEstimator: null, checkoutCta: null, expressPay: [], upsells: null, extras: [], removeControl: null, selectors: {}, notes: [], overlays: null };
 out.overlays = await dismissOverlays();
 const drawer = cartDrawer();
@@ -21,7 +22,7 @@ for (const el of qa('p, div, span, li, small, em, strong', root)) {
   const t = txt(el, 160);
   if (t.length < 6 || t.length > 160 || seen.has(t) || scripty(t) || !/ship|deliver|dispatch|arrive/i.test(t)) continue;
   if ([...seen].some((s) => s.includes(t))) continue;
-  seen.add(t); out.shippingMessages.push({ text: t, selector: sel(el) });
+  seen.add(t); out.shippingMessages.push({ text: noPii(t), selector: sel(el) });
   if (out.shippingMessages.length >= 5) break;
 }
 if (!out.shippingMessages.length) out.shippingMessages = 'absent';
@@ -29,14 +30,14 @@ else out.selectors.cartShippingMessage = rec(q(out.shippingMessages[0].selector)
 // Free-shipping progress indicator.
 const prog = qa(cx('progress,shipping-bar,free-shipping,threshold,goal') + ', progress', root).find(vis);
 const progText = qa('p, div, span', root).find((el) => vis(el) && el.children.length < 3 && /away from|left (until|to|for) free|until free (shipping|delivery)|more (to|for) (get|unlock|qualify|free)|to qualify for free|you('ve| have) (unlocked|earned|qualified|secured)|spend .* (more|to get)/i.test(txt(el, 160)));
-out.freeShippingProgress = prog || progText ? { present: true, text: txt(progText || prog, 120), selector: sel(prog || progText) } : { present: false };
+out.freeShippingProgress = prog || progText ? { present: true, text: noPii(txt(progText || prog, 120)), selector: sel(prog || progText) } : { present: false };
 // Promo / discount code field (visible, or behind a toggle).
 const promoInput = qa('input[name*="discount" i], input[name*="coupon" i], input[name*="promo" i], input[id*="discount" i], input[id*="coupon" i], input[placeholder*="code" i], input[placeholder*="discount" i], input[placeholder*="promo" i], input[placeholder*="coupon" i]', root).find(vis);
 const promoToggle = qa('button, a, summary, label, span', root).find((el) => vis(el) && el.children.length < 3 && /(discount|promo|coupon|gift card|voucher) ?(code)?/i.test(txt(el, 60)) && txt(el, 60).length < 60);
 out.promoField = promoInput ? { present: true, how: 'input visible', placeholder: promoInput.placeholder || null, selector: sel(promoInput) } : promoToggle ? { present: true, how: 'behind a toggle: ' + txt(promoToggle, 40), selector: sel(promoToggle) } : { present: false, note: out.platform === 'shopify' ? 'Shopify carts usually take codes at checkout, not in the cart' : null };
 // Shipping estimator.
 const est = qa(cx('shipping-calculator,shipping-estimat') + ', [data-shipping-estimator]', root).find(vis) || qa('button, a, summary, h2, h3, p', root).find((el) => vis(el) && /estimate shipping|shipping estimat|calculate shipping|get shipping rates/i.test(txt(el, 80)));
-out.shippingEstimator = est ? { present: true, text: txt(est, 60), selector: sel(est) } : { present: false };
+out.shippingEstimator = est ? { present: true, text: noPii(txt(est, 60)), selector: sel(est) } : { present: false };
 // Checkout CTA.
 const checkout = qa('button[name="checkout"], input[name="checkout"], a[href*="/checkout"], button[form*="cart"][type="submit"]', root).find(vis) || qa('button, a, input[type="submit"]', root).find((el) => vis(el) && /check ?out|proceed|secure checkout/i.test(txt(el, 40) || el.value || ''));
 if (checkout) { out.checkoutCta = { text: txt(checkout, 40) || checkout.value || null, disabled: !!checkout.disabled }; out.selectors.checkoutCta = rec(checkout); } else out.notes.push('no checkout control found on this surface');
@@ -50,7 +51,7 @@ out.upsells = upHead || upBlock ? { present: true, heading: upHead ? txt(upHead,
 // Extras worth knowing.
 for (const [k, re] of [['orderNote', /order note|special instructions|add a note/i], ['giftOption', /gift (wrap|message|option)/i], ['trustBadges', /secure checkout|ssl|money.?back|guarantee|safe (and|&) secure/i], ['continueShopping', /continue shopping/i], ['taxesShippingNote', /tax(es)? (and|&|,)? ?(discounts)?,? ?(and|&)? ?shipping (calculated|at checkout)|shipping (calculated|at checkout)/i], ['storePickup', /pick ?up in store|select store/i]]) {
   const el = qa('p, a, button, label, summary, span, div, small', root).find((x) => vis(x) && x.children.length < 3 && re.test(txt(x, 120)));
-  if (el) out.extras.push(k + ': ' + txt(el, 80));
+  if (el) out.extras.push(q('input, textarea, select', el) ? k : k + ': ' + noPii(txt(el, 80)));
 }
 // Remove control (text first, then attributes; never a quantity input).
 const rm = byText(/^(remove|delete|×|✕)$/i, 'a, button, [role="button"]', root)[0] || qa('a[href*="quantity=0"], a[href*="/cart/change"], button[name="remove"], a[aria-label*="remove" i], button[aria-label*="remove" i], a[title*="remove" i], cart-remove-button a, cart-remove-button button, ' + cx('remove') + ':not(input)', root).find(vis);

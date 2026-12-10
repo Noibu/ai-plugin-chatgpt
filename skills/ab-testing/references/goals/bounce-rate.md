@@ -1,12 +1,12 @@
 # Goal: Reduce bounce rate on a page (only once the catalogue has a bounce metric)
 
-Read in the readiness message, once this is the goal (`references/site-validation.md`, "Which files each goal reads"). Query numbers are the battery's (`references/noibu-query-battery.md`).
+Read once this is the goal ([what each goal reads](../finder/site-read.md)). Query numbers are [the battery's](../noibu-query-battery.md).
 
 **Decisive results.** The landing bounce query (optional list) as the baseline, for the chosen page or page group by device; #5 scroll reach, duration and exits on those pages (what the median lander sees before leaving); #9 clicks on the landing page (popup dismissals vs navigation); #10 for the page's paid-cold cohort.
 
 **Optional query in Batch 2.** Landing bounce query (always, for this goal); Mobile web vitals on the landing pages (slow LCP is a common bounce cause, and a "Fix first" note rather than a test).
 
-**Site read (Batch B).** The top landing page in the goal's group from the landing bounce query → `read_pdp.js` or `read_collection.js`; the homepage needs no extra read. Note what is above the fold on first load: popups, consent banner, hero, and the first link to another page. No cart path.
+**Site read.** The top landing page in the goal's group from the landing bounce query (script: `read_pdp.js` or `read_collection.js`); the homepage needs no extra read. Note what is above the fold on first load: popups, consent banner, hero, and the first link to another page. No cart path.
 
 ## The landing bounce query
 

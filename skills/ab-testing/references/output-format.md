@@ -1,64 +1,98 @@
-# Output format: `page.json`, `candidates.json` and the findings card
+# Output format: `page.json` and the hand-off
 
-The finder's deliverable is data plus one card: a `page.json` you write, from which
-`scripts/build_page.py` derives `candidates.json` (the handoff) and `findings-card.html` (the
-in-chat card, `references/findings-card.md`). There is no report page: a test is seen in depth in
-its interactive prototype (`references/prototype/README.md`), whose summary is rendered from the
-same `page.json` fields by `scripts/prototype/summary.py`, so the card, the prototype and the
-build never disagree. Do NOT render the recommendations in the conversation beyond the card
-(quiet-mode rule 6).
+The run writes one file, `page.json`. `scripts/build_page.py` validates it and derives the rest:
 
-## How it is built
+| File | What it is |
+| --- | --- |
+| `candidates.json` | The hand-off, schema `noibu.ab-candidates/3`: every test with its exact create arguments, evidence and site facts. The board and the Create button read it. |
+| `report.json` | The board's identity (report id, domain, window, summary, whether Create and Preview are available), for the shared board renderer. |
+| `drafts-table.md` | The "Already drafted in Noibu" table, written only when `drafts` has entries. Sent only when the person asks for the drafts. |
+| `no-tests.md` | The whole reply of a run with no tests, written only then: that no new test was found, what was dropped and why (from `run.killed`), the drafts table when there are drafts, and what to do next. |
 
-1. Write `page.json` in the working directory (fields below), next to the `walkthrough.json` the
-   site read wrote.
-2. `python <skill-dir>/scripts/build_page.py page.json` writes `candidates.json`,
-   `findings-card.html` and, with drafts, `drafts-table.md`. Never hand-write any of them, and never edit `candidates.json` (it is
-   rewritten on every build).
-3. Render the findings card and end on the text the build printed (`references/findings-card.md`).
-4. Later writes go into `page.json`, followed by a rebuild: a test's `draftId`/`flagKey` after a
-   Create click, `prototypeUrl` after a prototype's first publish, `design` (and the regenerated
-   `what`, `variationName`, `devNotes`, `setup.variations`) on a prototype confirm.
+Rules for all of them:
 
-## page.json fields
+- Write `page.json` in the task's output folder, never in the skill folder.
+- Never hand-write or edit a derived file. Change `page.json` and build again. The same `page.json` always gives the same files, so a rebuild after a draft id or a prototype link is recorded keeps the report identity and the hashes the board's buttons carry.
+- An invalid `page.json` writes nothing and prints the reason.
+- `python3 scripts/build_page.py --example` prints a small valid `page.json` to start from.
+- All strings are plain text. Null means "not measured" or "not checked"; it is never zero and never an empty list.
+
+## `page.json` fields
 
 Top level:
 
 | Field | Content |
 | --- | --- |
-| `domain`, `domainId` | the resolved domain name and UUID |
-| `route` | `"find"` (route A) or `"requested"` (route B's narrow pass) |
-| `server` | the connector display name (see above) |
-| `goal` | the goal as the user chose it ("Increase add to cart rate"), or "All goals" |
-| `successMetricLabel` | the goal's metric label, or omit for "All goals" |
-| `dataLine` | "Noibu, <window> (<N> days, about <sessions> sessions, <mobile share>)", plus one clause when it applies: the market the tests are written for, "checkout is tracked on <sibling domain>", or, on a split-checkout store, "checkout runs on <sibling host>; checkout goals are off for split-domain stores for now" |
-| `captureLine` | "Live-site check <date>, read in <built-in browser|Chrome><, desktop previews in <Chrome|the built-in browser>><, mobile previews at phone size in the built-in browser><, <country> storefront (<currency>)>" (each preview clause only when at least one pair was shot at that size) |
-| `caveats` | short notes shown on the findings card's "Notes" line and in every prototype page's footer, each only when it applies: the localized-storefront or multi-market note (which market the tests are written for, and that per-market targeting is set in the console), "mobile layout was not read at phone size" (when any test is mobile-only or rests on mobile evidence and no built-in browser read the page at phone size), the baseline note, the thin-traffic note, the instrumentation note (cart or checkout events not recorded, or the payment step not fully tracked), the blank-country exclusion, the third-party testing tool on the page, and the run notes quiet-mode rule 6 lists (which browser read the site or that none did, the cart add-and-remove, a tab left open on a variation, the "All goals" default, missing business context); nothing else. No line about how many tests made the cut: killed candidates, dropped tests and why fewer than three remain go in `run.killed` only |
-| `tests` | the ranked tests, 3 to 6 (2 if only 2 survived; record the removed ones in `run.killed`, never in a caveat) |
-| `drafts` | the domain's DRAFT tests in Noibu that fit the goal and have no implementation yet (Phase 3 step 10): `[{draftId, flagKey, title, what, why, successMetric, surface, matchedCandidate, prototypeUrl, design}]`; `why` only when a candidate matched (its `why`), else `null` |
-| `outsideGoal` | at most 2 one-line candidates that survived validation but act on another metric; omit for "All goals" runs |
-| `run` | not rendered; carried into `candidates.json`: `window` ({start, end, days, sessions, mobileShare}), `readiness` ({receivingData, funnelInstrumented, paymentStepTracked, businessContext, thinTraffic, splitCheckout?: {checkoutDomain, checkoutDomainId}}), `market` ({multiMarket, written_for}), `browser` (the site-read browser: `"built-in"`, `"chrome"` or `"none"`), `previewBrowsers` ({desktop, mobile}, each `"built-in"`, `"chrome"` or `"none"`: which browser took that size's previews), `siblings`, `companyId`, `platform`, `testingTools`, `existingTests`, `killed` ([{idea, reason}] for every candidate validation removed) |
+| `reportId` | Required. Lowercase letters, digits and hyphens, unique to this run: `ab-<domain with hyphens>-<date>`. It never changes after the first build |
+| `generatedAt` | Required. When the run finished its reads, ISO 8601 with a timezone. It never changes after the first build |
+| `domain`, `domainId` | The resolved domain name and UUID |
+| `route` | `"find"`, or `"requested"` for the narrow pass |
+| `goal` | The goal as the person chose it ("Increase add to cart rate"), or "All goals" |
+| `successMetricLabel` | The goal's metric label; omit for "All goals" |
+| `catalogue` | This run's metric catalogue: `{source: "schema" or "fallback", success: [codes], secondary: [codes], maxSecondary, pageScoped: [codes]}` |
+| `dataLine` | "Noibu, <window> (<N> days, about <sessions> sessions, <mobile share>)", plus one clause when it applies: the market the tests are written for, "checkout is tracked on <sibling domain>", or the split-checkout clause |
+| `captureLine` | How the live site was checked: "Live-site check <date>, read by script at desktop size, <country> storefront (<currency>)", "..., viewed in a browser at desktop size, ...", or "Live site not checked: no browser in this session" |
+| `caveats` | Short notes, one line each, only when they apply (list below). The board shows every one under "Notes" |
+| `createAvailable` | `false` when the session has no `noibu_create_ab_test` tool, so the board shows no Create button. Omit otherwise |
+| `previewAvailable` | `false` only when the session cannot run the skill's scripts or write files, so no prototype could be built and the board shows no Preview test button. Omit otherwise |
+| `timezone` | Optional IANA timezone, used to pre-fill the schedule form |
+| `tests` | The ranked tests, 3 to 6 (2 if only 2 survived; exactly 1 on the narrow pass) |
+| `drafts` | The domain's DRAFT tests that fit the goal: `[{draftId, flagKey, title, what, why, successMetric, surface, matchedCandidate}]`, plus `prototypeUrl` and `design` once a draft has been previewed. `why` only when a candidate matched |
+| `outsideGoal` | At most 2 one-line candidates that survived validation but act on another metric; omit for "All goals" |
+| `run` | Not shown; carried into `candidates.json`. See below |
+
+`caveats` lines, each only when it applies: how the site was read, or that it wasn't; that a fuller read is possible with script execution approved for the browser; that one item was added to the cart and the cart was restored (or what could not be restored); the goal defaulted to "All goals" or was switched; thin traffic and the widened window; several markets, tests written for the top one; a localized storefront most traffic doesn't see; the page was read on an unpublished preview theme; cart or checkout events not instrumented; the payment step not fully tracked; the blank-country exclusion; a third-party testing tool on the page; the mobile layout was not looked at; no business context saved; the metric list could not be confirmed. Nothing about how many candidates were removed: those go in `run.killed`.
+
+`run`:
+
+| Field | Content |
+| --- | --- |
+| `window` | Required: `{start, end, label, days, sessions, mobileShare}`. `start` and `end` are ISO 8601 with a timezone; `label` is how the board shows the window ("Nov 9 to Dec 8, 2026") |
+| `siteRead` | Required: `{level, viewport, readAt, storefront, surfaces, cartState, couldNotComplete, previewBar}`. `level` is `"scripted"`, `"snapshot"` or `"none"` ([site read](finder/site-read.md)); `readAt` is required unless the level is `"none"`. After a scripted read, the build fills `surfaces`, `cartState`, `couldNotComplete`, `storefront` and `previewBar` from `walkthrough.json` when they are absent |
+| `readiness` | `{receivingData, funnelInstrumented, paymentStepTracked, businessContext, thinTraffic, splitCheckout?}` |
+| `market` | `{multiMarket, writtenFor}` |
+| `testingTools` | Third-party testing tools found on the page: a list (empty when checked and none found), or `null` when not checked. Omit after a scripted read; the build takes it from the record |
+| `platform`, `companyId`, `siblings`, `existingTests` | As read |
+| `killed` | `[{idea, reason}]` for every candidate validation removed. Both are plain sentences a merchant can read: a run with no tests shows them to the person. A removed candidate goes here, never in `caveats` |
 
 Per test:
 
 | Field | Content |
 | --- | --- |
-| `title` | the test's name: name the change, not the metric ("Quick add on collection cards") |
-| `surface` | the URL path(s) the test lives on |
+| `surface` | The URL path or paths the test lives on |
 | `variationName` | B's short noun phrase ("Add to cart button on cards") |
-| `what` | one or two plain sentences: the change a shopper would notice |
-| `why` | **at most two sentences and about 45 words**: the measured problem, at most 3 numbers, plus what the live site showed; correlational evidence labeled in one clause. Shown on the findings card under "Why this test", so it must stand alone and lead with the customer's own numbers. Context, caveats and nuance go in `handoff.evidence` and the hypothesis, never here |
-| `origin` | `"finder"` (route A) or `"user"` (route B) |
-| `prototypeComponent` | the component the prototype starts from: `sticky-bar`, `move-block`, `insert-block`, `replace-copy`, or `custom` for anything else (`references/prototype/components.md`). Every test gets a prototype |
-| `prototypeViewport` | `"mobile"` or `"desktop"`: where the prototype is captured (mobile when targeting or evidence is mobile) |
-| `draftId`, `flagKey`, `prototypeUrl`, `design` | written later by the run (step 4 above); absent at first |
-| `setup` | the six fields as the create screen shows them (rules below): `title`, `hypothesis`, `successMetric` (label plus baseline in parentheses), `secondaryMetrics`, `targeting`, `variations` |
-| `metricVolume` | one line: the measured weekly volume of the event the success metric counts, in this test's targeting, plus "Noibu shows the days to a verdict at setup" (battery, "Metric volume"); never a day count, sample size or lift |
-| `overlap` | one line, only when it applies: a RUNNING or DRAFT Noibu test on the same surface (title and status), or a third-party testing tool the walkthrough found on the page; else omit |
-| `devNotes` | 1 to 3 sentences per lettered variation: page, element or block, what changes; selectors welcome, code never |
-| `fixFirst` | one line, only when a verified defect sits inside the test's surface; else omit |
-| `createInput` | the exact `noibu_create_ab_test` arguments for this test, minus `domainId` and `rationale` (the create call adds those): see `references/create-drafts.md` for the mapping. The prototype shows `setup`; Create sends `createInput`; they must say the same thing |
-| `handoff` | not rendered; carried into `candidates.json`: `evidence` (the figures behind `why`, as `[{claim, numbers, source, correlational}]`, so a downstream hypothesis quotes numbers, not prose), optional `surfaceTemplate` (home, collection, product, cart, checkout; inferred from `surface` when absent, and it picks which script's selectors in `walkthrough.json` the test inherits), optional extra `selectors` (a `find` result the scripts did not record), optional `consoleFollowUps` (a country condition to add in the console) |
+| `what` | One or two plain sentences: the change a shopper would notice |
+| `why` | **At most two sentences and about 45 words**: the measured problem with at most 3 numbers, plus what the live site showed. Correlational evidence is labeled in one clause. The board shows it under "Why this test", so it must stand alone and lead with the store's own numbers. `null` for a requested test |
+| `origin` | `"finder"`, or `"user"` for a requested test |
+| `setup` | The six fields as the create screen shows them (rules below): `title`, `hypothesis`, `successMetric` (label plus baseline in parentheses), `secondaryMetrics`, `targeting`, `variations` |
+| `metricVolume` | One line: the measured weekly volume of the event the success metric counts, in this test's targeting, plus "Noibu shows the days to a verdict at setup". Never a day count, sample size or lift |
+| `overlap` | One line when it applies: a RUNNING, PAUSED or DRAFT Noibu test on the same surface (title and status), or a third-party testing tool on the page. `null` when checked and nothing applies |
+| `devNotes` | 1 to 3 sentences per lettered variation: page, element or block, what changes |
+| `fixFirst` | One line when a verified defect sits inside the test's surface; otherwise `null` |
+| `createInput` | The exact `noibu_create_ab_test` arguments for this test, minus `domainId` and the call metadata ([draft creation](create-drafts.md) has the mapping). The test's title and hypothesis are read from here; `setup.title` and `setup.hypothesis` must equal them |
+| `draftId`, `flagKey` | `null` at first; written after the test is created, followed by a rebuild |
+| `prototypeComponent` | The component the prototype starts from: `sticky-bar`, `move-block`, `insert-block`, `replace-copy`, or `custom` for anything else ([components](prototype/components.md)). Every test gets one |
+| `prototypeViewport` | `"mobile"` when the test's targeting or its evidence is mobile, otherwise `"desktop"`. It decides the frame the prototype is shown in. Left out, the build uses mobile for a mobile-only test and desktop otherwise |
+| `prototypeUrl`, `design` | `null` at first. `prototypeUrl` is the address a prototype's first publish returned. `design` is written when the person confirms a prototype's design ([the prototype](prototype/README.md), "Confirm"); the build copies it onto the variation in `candidates.json`. Both are followed by a rebuild |
+| `handoff` | Not shown; carried into `candidates.json`. See below |
+
+`handoff`:
+
+| Field | Content |
+| --- | --- |
+| `evidence` | The figures behind `why`: `[{claim, numbers, source, correlational}]`. `numbers` is an object of named figures and `source` names the battery query. Required for a finder test; a requested test may have none |
+| `validation` | How this test's page was checked, when lower than the run's level: `"snapshot"` or `"none"`. Omit to use the run's level |
+| `surfaceTemplate` | `home`, `collection`, `product`, `cart` or `checkout`. Inferred from `surface` when absent. After a scripted read it picks which script's selectors and facts the test inherits |
+| `siteFacts` | After a viewed read: `[{<fact>: <what was seen>, source: "<the page and how it was seen>"}]`, each with its `source`. After a scripted read, omit it: the build copies the facts from the record |
+| `selectors` | Only after a scripted read: extra recorded selectors the scripts did not capture. A test whose page was not read by script carries no selectors, and the build rejects one that does |
+| `dormantNative` | Only after a scripted read: a component that is in the page but never visible, with its selector and what it is |
+| `consoleFollowUps` | What the create tool can't set, one line each ("Location is United Kingdom, set in the console") |
+
+## What `candidates.json` adds
+
+The build copies the fields above into schema `noibu.ab-candidates/3` and adds, per test: `rank` (the order in `tests`), `title`, `hypothesis` and `successMetric` (read from `createInput`), `validation.level`, `surfaceTemplate`, and `variations` (the create arguments' variations, with `devNotes` and `selectors` on the one that is not the control). Each test's `createInput` is identical to `page.json`'s, and its SHA-256 is what a Create button carries.
+
+The validator (`scripts/validate_candidates.py`) enforces: a timezone-aware window and timestamps; metric codes from the catalogue, never an excluded one; exactly one of `pageUrl` or `pageGroup` on a page-scoped metric; at least two variations with one control and splits that total 100; only the create arguments the mapping lists; no test validated beyond the run's site read; selectors only after a scripted read; evidence and `why` on every finder test. It still accepts the older `noibu.ab-candidates/2` file from boards made before this skill replaced `ab-test-opportunity-finder`.
 
 ## Voice
 
@@ -96,7 +130,7 @@ metric is something else does not answer it (it can be one line in
 `outsideGoal` instead).
 
 The supported success metrics are this run's catalogue
-(`references/finder/goal-and-readiness.md`, "The metric catalogue"); a
+([goal and readiness](finder/goal-and-readiness.md), "The metric catalogue"); a
 metric the catalogue offers only as secondary is never a success metric.
 Write the label the way the setup screen shows it:
 
@@ -115,7 +149,7 @@ views" is `Viewed page: page group Product`, and "more collection views" is
 `Viewed page: page group Collection`. Use the page group names exactly as
 the domain's data reports them (Batch 1 query #8 lists them); if the
 domain has no page groups, fall back to the URL form with the path the
-walkthrough recorded. Average order value ("Average order value") is a
+site read recorded. Average order value ("Average order value") is a
 secondary metric only while the catalogue lists it only as secondary.
 Secondary metrics go up to the catalogue's `maxItems`, each from its
 secondary list. Do not use metrics outside the catalogue (no revenue per session, which the console can't show; no bounce rate until the catalogue has it; no exit rate, scroll depth, email capture, or per-step
@@ -168,16 +202,18 @@ equally"; recommend an uneven split only with a stated reason.
 
 Noibu owns the split, targeting, and metrics; the store's own code decides
 what each variation renders, by reading the assignment from Noibu's SDK
-(the pattern is documented in `references/shared/noibu-feature-flag-sdk.md`
-for the skill that writes the code), so a developer is in the loop on every
+(the pattern is in [the SDK reference](shared/noibu-feature-flag-sdk.md)),
+so a developer is in the loop on every
 test and the variation code must be live before the test starts. These
 notes are the one to three sentences per lettered variation that tell that
 developer what to build: the page, the element or block, and what changes.
 Concrete enough to start from ("PDP: move the whole add-ons block after the
 trust badges block in the product info column"), never actual code, and
 never instructions for A (the control renders the current experience by
-definition). The preview phase already found the right block to move; say
-that block, not the inner element.
+definition). Name the block to move, not the inner element. Selectors are
+welcome only after a scripted read recorded them; never invent one. End
+with the one sentence [platform restrictions](platform-restrictions.md)
+asks for: how the merchant ships it and what the merged code touches.
 
 ### Fix first
 
@@ -195,7 +231,7 @@ the product are Bayesian ("chance to win", verdict banners); do not explain
 this anywhere and do not fabricate expected lifts, run durations, or
 power calculations. No confidence ratings, no sizing, no duration
 estimates: the product computes "About N days to reach a verdict" from the
-real traffic at setup. The one traffic figure a card carries is
+real traffic at setup. The one traffic figure a test carries is
 `metricVolume`: the measured weekly count of the success metric's event,
 which is a fact from this run's queries, not a projection.
 
