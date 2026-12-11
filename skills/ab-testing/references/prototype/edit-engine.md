@@ -12,7 +12,7 @@ Sentences marked "as written" and question text in this file are fixed wording. 
 | Question | "what happens on desktop?", "does it cover the chat?" | one or two sentences from the spec and the capture; no rebuild |
 | Confirm | "looks good", "that's the one" | the confirm step in [the prototype overview](README.md) |
 | Navigation | "undo", "go back to version 2", "start over", "show me two options" | section 6 |
-| Share or feedback | "send this to my team", "what did they say" | [publishing and sharing](publish.md) |
+| Share or feedback | "send this to my team", "what did they say" | [delivering and sharing](deliver.md) |
 | Test-level change | "measure checkout instead", "target desktop too", "rename it" | a change to the test, not the design: [the prototype overview](README.md) |
 | Different test | "actually test the cart page" | leave the loop: [the prototype overview](README.md) |
 
@@ -61,8 +61,8 @@ The script prints `rejected: <reason>` and writes nothing. Reply in one or two l
 ## 5. On success
 
 1. Rebuild with [`build_prototype.py`](../../scripts/prototype/build_prototype.py). If it prints `not built: <reason>`, fix what it names, or undo the version and say why in one line.
-2. Publish the new page to the same place as before ([publishing and sharing](publish.md)).
-3. Reply with what changed and any assumption, then this line, as written: "Anything else to change?"
+2. Deliver the new version as a file ([delivering and sharing](deliver.md)).
+3. Reply with what changed and any assumption, the link "Open the HTML prototype" on its own line, then this line, as written: "Anything else to change?"
 
 After 8 edits by the person the script appends `(suggest confirming)` to its output. Add this to the reply once, as written: "If this is the one, say "I'm happy with this design"."
 
@@ -88,4 +88,4 @@ After 8 edits by the person the script appends `(suggest confirming)` to its out
 - At 25 versions the script stops accepting edits: ask the person to confirm or start over.
 - A design edit after a confirm puts `state` back to `editing`. The script does this, and the design must be confirmed again before it is recorded.
 
-Each of these is a new version: rebuild and publish as in step 5.
+Each of these is a new version: rebuild and deliver as in step 5.

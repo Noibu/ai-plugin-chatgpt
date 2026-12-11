@@ -105,7 +105,7 @@ EXAMPLE = {
                         'variations': [{'name': 'Original', 'isControl': True, 'trafficSplit': 50},
                                        {'name': 'Add to cart button on cards', 'isControl': False, 'trafficSplit': 50}]},
         'draftId': None, 'flagKey': None,
-        'prototypeComponent': 'custom', 'prototypeViewport': 'desktop', 'prototypeUrl': None, 'design': None,
+        'prototypeComponent': 'custom', 'prototypeViewport': 'desktop', 'design': None,
         'handoff': {'surfaceTemplate': 'collection',
                     'evidence': [{'claim': 'Collection pages reach 29% of sessions',
                                   'numbers': {'collectionGroupSessions': 141000, 'allSessions': 482560},
@@ -273,7 +273,6 @@ def build_candidates(page, walkthrough):
             'prototypeComponent': test.get('prototypeComponent'),
             # Where the prototype is framed: a mobile-only test in a phone frame, anything else at desktop size.
             'prototypeViewport': test.get('prototypeViewport') or ('mobile' if create.get('deviceTypes') == ['mobile'] else 'desktop'),
-            'prototypeUrl': test.get('prototypeUrl'),
             'design': test.get('design'),
         })
     warnings = []

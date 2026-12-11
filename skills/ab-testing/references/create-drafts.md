@@ -37,7 +37,7 @@ The control is always the current experience: `isControl: true` goes on "Origina
 
 A click is the person's decision on a test they read. Act on it without re-asking, re-ranking or re-validating the idea. The checks below are about creating the right object once.
 
-1. **Find the test.** Load this conversation's `candidates.json`. Match the action's report id, domain, window, rank and title; a typed request matches by title (exact, then case-insensitive), then rank. Recompute the SHA-256 of that test's `createInput` (sorted keys, compact separators, UTF-8) and compare it with the hash the button carried. If the file is missing or anything differs, say the board is out of date and offer to run the finder again. Never rebuild the arguments from memory.
+1. **Find the test.** Load this conversation's `candidates.json`. Match the action's report id, domain id, rank and title; a typed request matches by title (exact, then case-insensitive), then rank. Recompute the SHA-256 of that test's `createInput` (sorted keys, compact separators, UTF-8) and compare it with the hash the button carried. If the file is missing or anything differs, say the board is out of date and offer to run the finder again. Never rebuild the arguments from memory.
 2. **Validate.** Run `scripts/validate_candidates.py candidates.json`. Check every metric code in `createInput` against the create tool's current schema. A code the schema no longer accepts is a reason to stop and say which, never to substitute.
 3. **Check the roster.** Read `noibu_list_ab_tests` for the domain. A test with this title that is RUNNING, PAUSED or STOPPED: stop and say so in one line. A DRAFT with this title: it already exists, so use its id and key and create nothing.
 4. **Create.** Call `noibu_create_ab_test` with `createInput` exactly as the file has it, plus the resolved `domainId` and the call metadata (`skillStep: "create-test"`). Never call the update or lifecycle tools as part of this.
@@ -54,7 +54,7 @@ Why the reminder matters: shoppers assigned to a variation whose code is not liv
 - **Create typed while a prototype is open** ("create the test in Noibu", "make it a draft") follows the steps above for that test. The reply is the rebuilt board and the one line. The prototype stays open and keeps its state.
 - **A confirmed design can change what Create sends.** Confirming a prototype may rename variation B, and that changes `createInput` and so the hash the board's buttons carry. The confirm step rebuilds `page.json`; always create from the rebuilt `candidates.json`. A click on a board made before the confirm no longer matches: say the design changed since that board, show the rebuilt board, and wait for a click on it.
 - **A draft that already exists** is never edited to match a later design. Say that the draft's variation is still named as it was created, and that renaming it is a separate request.
-- Creating a draft never publishes, republishes or changes a prototype, and building a prototype never creates a draft.
+- Creating a draft never rebuilds or changes a prototype, and building a prototype never creates a draft.
 
 ## Showing the drafts
 

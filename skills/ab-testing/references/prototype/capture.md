@@ -82,9 +82,24 @@ There are no selectors and no measured positions at this level. Never write one 
 A browser screenshot is never shown in the phone frame, so a mobile prototype is always composed, and so is any prototype when the level is `none`. Set `composedFrom` in `capture.json`:
 
 - `"composedFrom": "code"` when [the connection check](connections.md) found the store's repository or its live theme: the page is built block by block from that code at phone size ([build from code](build-from-code.md)). It needs source `tier1-codebase` or `tier2-live-theme`.
-- `"composedFrom": "outline"` otherwise: a simplified, labelled page with the real product title, price, button label and section order where they were read ([components](components.md), "A composed page"). The page says it is not a capture.
+- `"composedFrom": "outline"` otherwise: a simplified page with the store's real pictures cropped from the desktop screenshots, and the real product names, prices, button labels and section order where they were read ([components](components.md), "A composed page"). The page says it is not a capture.
 
-Take the desktop capture first whenever there is a browser, at the level the session allows. Its screenshots stay available to a composed page as crop sources, so a phone page can still show the store's real product photo, and its `copy` and `siteCopy` feed the copy rules.
+Take the desktop capture first whenever there is a browser, at the level the session allows. Its screenshots stay available to a composed page as crop sources, and its `copy` and `siteCopy` feed the copy rules. **A composed page shows the store's real pictures**: every product photo, hero image and logo a screenshot shows is cropped from it, never replaced with a grey box.
+
+Keep `level` as the read actually reached and keep `shots` listed. Add `composedFrom`, and list the phone page's own `blocks` (`[{id, role?, text?, items?}]`), each drawn in `built/<id>.html`. With `composedFrom` set, the screenshots are not shown as the page; they only supply the crops:
+
+```json
+{
+  "level": "snapshot",
+  "composedFrom": "outline",
+  "shots": [{"file": "shots/s0.jpg"}, {"file": "shots/s1.jpg"}],
+  "blocks": [{"id": "header"}, {"id": "hero", "text": "Holiday sale"}, {"id": "picks", "text": "Most Popular Picks"}],
+  "copy": {"title": null, "price": null, "atc": "Add to cart"},
+  "siteCopy": ["Most Popular Picks"]
+}
+```
+
+Setting the level to `none` when screenshots were taken throws the pictures away.
 
 **A phone-width picture of the theme.** When a Shopify app in ChatGPT is signed in to this store and offers a screenshot of a theme page at phone width, take one of the live theme as it is, save it in `shots/`, and list it under `borrowed` (`{"name": "phone-reference", "page": "<path>", "file": "shots/borrowed-phone-reference.jpg", "note": "Live theme at 390 px, from the Shopify app"}`). Use it to check a composed page by eye and as a crop source. Only the live theme, unedited: never a theme with pending changes, and never duplicate, edit, commit or publish a theme for a prototype.
 
@@ -110,4 +125,4 @@ python3 -B scripts/prototype/plan_slices.py prototype/<key>
 
 It reads each screenshot's size, writes into `capture.json` where each block, the header and the product thumbnail sit, and prints how many screenshots there are and their size on disk, with a warning when the page would pass the limit. On an error it prints the reason and writes nothing: fix `capture.json` and run it again. `build_prototype.py` refuses a capture that has not been planned.
 
-Write `captureLine` in `context.json` to say plainly what the page is: "Captured from the live page on <date> at desktop size", "Built from screenshots of the live page on <date>; positions are approximate", "Composed from the store's code at phone size; not captured from the live page", or "A simplified outline of the page; not a capture".
+Write `captureLine` in `context.json` to say plainly what the page is: "Captured from the live page on <date> at desktop size", "Built from screenshots of the live page on <date>; positions are approximate", "Composed from the store's code at phone size; not captured from the live page", "A simplified phone-size page built from desktop screenshots of the live page on <date>; not a capture of the phone layout", or "A simplified outline of the page; not a capture" when no screenshot was taken.

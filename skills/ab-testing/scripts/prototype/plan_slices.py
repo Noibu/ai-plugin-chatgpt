@@ -246,6 +246,8 @@ def plan_snapshot(d, cap, index):
     if cap.get("headerShot"):
         raise Stop("a snapshot capture has no separate header screenshot (that needs the scripted read); list it in shots or remove headerShot")
     cap.pop("header", None)
+    # A composed page lists its own blocks (drawn from built/); its screenshots are crop sources only.
+    authored = [b for b in cap.get("blocks") or [] if isinstance(b, dict) and not b.get("strips")] if cap.get("composedFrom") else []
     blocks, used, top = [], set(), 0.0
     atc_seen = False
     for sid, s in pages:
@@ -288,11 +290,21 @@ def plan_snapshot(d, cap, index):
             raise Stop(f"{sid}: the atc rectangle crosses a band boundary; move the boundary so the button sits inside one band")
     cap["blocks"] = blocks
     cap["docHeight"] = round(top)
+    if authored:
+        seen = set()
+        for b in authored:
+            if not ID.match(str(b.get("id") or "")) or b["id"] in seen:
+                raise Stop("every block needs its own id made of letters, digits, - and _")
+            seen.add(b["id"])
+        cap["blocks"] = authored
+        cap.pop("docHeight", None)
     th = cap.get("thumb")
     if th is not None:
         ok = isinstance(th, dict) and th.get("shot") in index and all(isinstance(th.get(k), int) and th[k] >= 0 for k in ("x", "y", "w", "h")) and th["w"] > 0 and th["h"] > 0
         if not ok or th["x"] + th["w"] > index[th["shot"]]["w"] or th["y"] + th["h"] > index[th["shot"]]["h"]:
             raise Stop("thumb is {shot, x, y, w, h}: a region inside a listed screenshot, in its pixels")
+    if authored:
+        return f"{len(authored)} blocks of a composed page; {len(pages)} screenshot(s), {cap['viewport']['width']} px wide, kept as crop sources for its pictures"
     return f"{len(blocks)} blocks from {len(pages)} screenshots, {cap['viewport']['width']} px wide ({cap['viewport']['name']}); positions are approximate"
 
 
@@ -372,6 +384,10 @@ def main(argv):
             note += mark_code(d, cap, code)
         if cap.get("composedFrom"):
             note += composed_note(d, cap)
+            loose = sorted(f.name for f in (d / "shots").glob("*") if f.suffix.lower() in (".jpg", ".jpeg", ".png")) if (d / "shots").is_dir() else []
+            if loose and not index:
+                note += (f"; warning: shots/ holds {len(loose)} screenshot(s) but capture.json lists none, so the page can't show the store's pictures. "
+                         "List them under \"shots\" (with the level the read reached, usually \"snapshot\") and crop the product photos from them")
         cap["shotIndex"] = index
         cap["planned"] = True
     except Stop as e:

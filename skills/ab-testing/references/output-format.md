@@ -37,7 +37,7 @@ Top level:
 | `previewAvailable` | `false` only when the session cannot run the skill's scripts or write files, so no prototype could be built and the board shows no Preview test button. Omit otherwise |
 | `timezone` | Optional IANA timezone, used to pre-fill the schedule form |
 | `tests` | The ranked tests, 3 to 6 (2 if only 2 survived; exactly 1 on the narrow pass) |
-| `drafts` | The domain's DRAFT tests that fit the goal: `[{draftId, flagKey, title, what, why, successMetric, surface, matchedCandidate}]`, plus `prototypeUrl` and `design` once a draft has been previewed. `why` only when a candidate matched |
+| `drafts` | The domain's DRAFT tests that fit the goal: `[{draftId, flagKey, title, what, why, successMetric, surface, matchedCandidate}]`, plus `design` once a draft's prototype has been confirmed. `why` only when a candidate matched |
 | `outsideGoal` | At most 2 one-line candidates that survived validation but act on another metric; omit for "All goals" |
 | `run` | Not shown; carried into `candidates.json`. See below |
 
@@ -73,7 +73,7 @@ Per test:
 | `draftId`, `flagKey` | `null` at first; written after the test is created, followed by a rebuild |
 | `prototypeComponent` | The component the prototype starts from: `sticky-bar`, `move-block`, `insert-block`, `replace-copy`, or `custom` for anything else ([components](prototype/components.md)). Every test gets one |
 | `prototypeViewport` | `"mobile"` when the test's targeting or its evidence is mobile, otherwise `"desktop"`. It decides the frame the prototype is shown in. Left out, the build uses mobile for a mobile-only test and desktop otherwise |
-| `prototypeUrl`, `design` | `null` at first. `prototypeUrl` is the address a prototype's first publish returned. `design` is written when the person confirms a prototype's design ([the prototype](prototype/README.md), "Confirm"); the build copies it onto the variation in `candidates.json`. Both are followed by a rebuild |
+| `design` | `null` at first. Written when the person confirms a prototype's design ([the prototype](prototype/README.md), "Confirm"); the build copies it onto the variation in `candidates.json`. Followed by a rebuild. A prototype is a file and has no address, so nothing else about it is recorded here |
 | `handoff` | Not shown; carried into `candidates.json`. See below |
 
 `handoff`:

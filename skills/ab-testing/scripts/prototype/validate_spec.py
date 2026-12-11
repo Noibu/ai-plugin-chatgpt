@@ -584,7 +584,6 @@ def page_update(d, spec, st):
     variations = spec.get("variations") or []
     first = next((c.get("type") for v in variations for c in v.get("components", [])), None)
     return {
-        "prototypeUrl": st.get("url"),
         "prototypeComponent": first,
         "prototypeViewport": spec.get("viewport"),
         "what": summary.what_from_spec(spec, cap),
@@ -594,7 +593,7 @@ def page_update(d, spec, st):
         "variationNames": [v.get("name") for v in variations],
         "design": {
             "confirmed": True, "confirmedAt": spec["confirmedAt"], "origin": spec.get("origin") or ctx.get("origin"),
-            "specVersion": spec["specVersion"], "prototypeUrl": st.get("url"), "builtFrom": st.get("builtFrom"),
+            "specVersion": spec["specVersion"], "builtFrom": st.get("builtFrom"),
             "spec": variations,
             "editLog": [{"v": e.get("v"), "utterance": e.get("utterance"), "summary": e.get("summary")}
                         for e in spec.get("editLog", []) if e.get("by") == "user"],

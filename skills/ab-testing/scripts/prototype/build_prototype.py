@@ -49,7 +49,7 @@ from summary import build_summary, component_sentence  # noqa: E402
 from plan_slices import DESKTOP_MIN_WIDTH, listed_shots  # noqa: E402
 
 SIZE_CAP = 3_500_000     # the page is refused above this
-SIZE_NOTE = 3_000_000    # a 2.99 MB page is the largest tried on a private Site
+SIZE_NOTE = 3_000_000    # above this the file is slow to open and awkward to send
 
 
 def esc(s):
@@ -891,6 +891,9 @@ def page_note(kind: str, frame: str, cap: dict) -> str:
         return f"Built from screenshots of the live page {size}. Positions and colours are approximate."
     if kind == "code":
         return "Composed from your store's code" + (" at phone size" if frame == "mobile" else "") + ", not captured from the live page."
+    if cap.get("shots"):  # drawn here, with the store's own pictures cropped from its screenshots
+        return ("A simplified phone-size version of the page, built from desktop screenshots of your store. It is not a capture of your phone layout."
+                if frame == "mobile" else "A simplified version of the page, built from screenshots of your store. It is not a capture.")
     return ("A simplified phone-size outline of the page" if frame == "mobile" else "A simplified outline of the page") + ", not a capture of your store."
 
 
@@ -1047,8 +1050,13 @@ def build(d: Path):
     }.items():
         page = page.replace(k, v)
     info = {"kind": kind, "viewport": frame, "builtFrom": "outline" if kind == "outline" else "code" if used_code else "screenshots",
-            "captureLevel": cap.get("level"), "shots": len(shots.used), "cssRemoved": removed, "leftOut": left_out if cap.get("composedFrom") else []}
+            "captureLevel": cap.get("level"), "shots": len(shots.used), "cssRemoved": removed, "leftOut": left_out if cap.get("composedFrom") else [],
+            "shotsTaken": len(cap.get("shots") or []) + len(cap.get("borrowed") or [])}
     return page, info
+
+
+def cap_composed(info):
+    return info["kind"] in ("code", "outline")
 
 
 def main(argv):
@@ -1081,8 +1089,12 @@ def main(argv):
     if info["cssRemoved"]:
         line += f"; removed {info['cssRemoved']} thing(s) built/styles.css would have fetched (font files, images, imports)"
     print(line)
+    if cap_composed(info) and info["shotsTaken"] and not info["shots"]:
+        print(f"warning: this page shows no picture from the {info['shotsTaken']} screenshot(s) that were taken, so it has grey boxes where the store has photos. "
+              "Crop the product photos, the hero image and the logo from the screenshots with {crop:<shot>,x,y,w,h} in built/, then build again. "
+              "See references/prototype/components.md, \"A composed page\".")
     if total > SIZE_NOTE:
-        print(f"note: over {SIZE_NOTE / 1e6:.0f} MB. The largest page tried on a private Site was 2.99 MB; if publishing fails, take fewer screenshots.")
+        print(f"note: over {SIZE_NOTE / 1e6:.0f} MB, which is slow to open and awkward to send. Take fewer screenshots if the file is for sharing.")
 
 
 if __name__ == "__main__":

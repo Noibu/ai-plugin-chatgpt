@@ -39,7 +39,13 @@ List the blocks in `capture.json` as `[{id, role?, text?, items?}]` and write `b
 - No scripts, frames, links to stylesheets, inline handlers or remote images. The builder refuses a file that would load or run something. Links and forms inside the page do nothing in the prototype.
 - Shared styles go in `built/styles.css`. The builder scopes it to the composed blocks and removes anything it would fetch.
 
-**An outline** (`composedFrom: "outline"`) is used when there is no code to read: header, the blocks the data and the test name, and the tested area in detail, in neutral styles, each block labeled with what it stands for. Use the product title, price and button label that were read, and nothing invented. When the store couldn't be opened at all, say this in the first reply, as written: "I couldn't open your store, so this prototype uses a simplified outline of the page." When the store was opened but the test targets phones, say in one clause that the phone view is a simplified page and not a capture. The variation works on an outline like on any other page.
+**An outline** (`composedFrom: "outline"`) is used when there is no code to read. It is the store's page with less detail, not a wireframe: the header, the blocks the data and the test name, and the tested area in detail.
+
+- **Pictures are the store's own whenever a screenshot shows them.** A product photo, a hero or banner image and the logo are the same picture at any width, so each one is a crop of the desktop screenshots ("Crops" below), sized by the element around it. Crop each product photo on its own, a few pixels inside its edges so no neighbouring text or card comes with it. A grey box is only for a picture no screenshot shows, and its label says what goes there ("Product photo"). A page of grey boxes when screenshots exist is a failed build: `build_prototype.py` warns about it.
+- **Text is what was read:** product names, prices, button labels and headings, in the page's order. Nothing invented.
+- **Colours and type follow the store:** the button colour, backgrounds and heading weight the screenshots show, or `tokens` when a scripted capture read them.
+- **No labels on the blocks.** Don't head a block with what it stands for ("Product carousel outline"). The page says once that it is a simplified page. A label is only for a part that was left out ("Reviews appear here").
+- **Look at the built page** before delivering it when the session can show a local page, and fix a crop that cuts a picture or shows the wrong region. When the store couldn't be opened at all, say this in the first reply, as written: "I couldn't open your store, so this prototype uses a simplified outline of the page." When the store was opened but the test targets phones, say in one clause that the phone view is a simplified page and not a capture. The variation works on an outline like on any other page.
 
 ## `custom`
 

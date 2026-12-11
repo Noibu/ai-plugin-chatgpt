@@ -40,7 +40,7 @@ This skill replaces `ab-test-opportunity-finder`. A request, scheduled task or b
 
 ## After the board
 
-- **Preview test** (a click, or typed: "preview test 2", "show me a prototype", "can I see it working first"): [the prototype](references/prototype/README.md). It builds a working copy of the page with the variation on it, publishes it as a private Site, and from then on the person changes the design by typing. A draft listed in Noibu is previewed the same way, by naming it.
+- **Preview test** (a click, or typed: "preview test 2", "show me a prototype", "can I see it working first"): [the prototype](references/prototype/README.md). It builds a working copy of the page with the variation on it, gives it to the person as an HTML file to open, and from then on the person changes the design by typing. A draft listed in Noibu is previewed the same way, by naming it.
 - **Create A/B test in Noibu** (a click or the same request typed): [draft creation](references/create-drafts.md). It creates one draft, records it, and rebuilds the board.
 - **"Show the drafts":** the drafts table, as [draft creation](references/create-drafts.md) describes.
 - **Save, download or schedule:** [presentation actions](../querying-noibu-data/references/presentation-actions.md) and [connected delivery](../querying-noibu-data/references/scheduling-delivery.md). A schedule keeps the goal and the targeting rules.

@@ -178,7 +178,7 @@ def action(data, kind, target=None):
     elif kind == 'save-report':
         result['execution'] = {'route': 'native-pages', 'completion': 'page-saved-or-specific-blocker', 'audience': 'private-preserve-existing'}
     elif kind == 'preview-test':
-        result['execution'] = {'route': 'ab-testing-prototype', 'delivery': 'private-site-else-html-file', 'permissions': 'preflight-native-or-guide', 'writes': 'none-in-noibu-store-or-code', 'completion': 'prototype-shown-or-specific-blocker'}
+        result['execution'] = {'route': 'ab-testing-prototype', 'delivery': 'html-file', 'writes': 'none-in-noibu-store-or-code', 'completion': 'prototype-shown-or-specific-blocker'}
     elif kind == 'create-ticket':
         result['execution'] = {'route': 'ticket-destination-first', 'chooser': 'native-question-or-text', 'question': 'Where should the ticket go?', 'options': ['Linear', 'Jira', 'GitHub Issues', 'Notion'], 'connection': 'discover-after-selection', 'completion': 'verified-ticket-or-explicit-draft-or-specific-blocker'}
     return result
@@ -226,7 +226,7 @@ def candidate_data(data, candidates):
             'evidence': item.get('evidence', []), 'surface': item.get('surface'), 'metricVolume': item.get('metricVolume'),
             'overlap': item.get('overlap'), 'fixFirst': item.get('fixFirst'), 'followUps': [x for x in item.get('consoleFollowUps', []) if text(x)],
             'devNotes': next((v['devNotes'] for v in item.get('variations', []) if text(v.get('devNotes'))), None),
-            'draftId': draft, 'flagKey': item.get('flagKey'), 'prototypeUrl': item.get('prototypeUrl'),
+            'draftId': draft, 'flagKey': item.get('flagKey'),
             'draftLink': links.console_link(candidates['domainId'], 'ab-test', draft) if draft is not None else None,
         })
     return result, {'outsideGoal': candidates.get('outsideGoal', []), 'caveats': candidates.get('caveats', []), 'route': candidates.get('route')}
@@ -247,12 +247,9 @@ def render_experiment(item, control):
     setup += line('Developer notes', item['devNotes'])
     if item['evidence']:
         setup += '<p><strong>Evidence</strong></p><ul>' + ''.join('<li>' + escape(e['claim']) + (' (correlation, not proof of cause)' if e.get('correlational') else '') + ' <span class="noibu-secondary">· ' + escape(e['source']) + '</span></li>' for e in item['evidence']) + '</ul>'
-    prototype = f'<a class="btn" href="{escape(item["prototypeUrl"])}" target="_blank" rel="noopener noreferrer">Open prototype</a>' if item.get('prototypeUrl') else ''
     if item['draftLink']:
         key = ' · flag key ' + escape(item['flagKey']) if item['flagKey'] else ''
-        control = f'<p class="noibu-experiment-draft">Draft {escape(item["draftId"])} in Noibu{key}. The variation code must be live before this test is started.</p><a class="btn btn-primary" href="{escape(item["draftLink"])}" target="_blank" rel="noopener noreferrer">Open draft in Noibu</a>' + prototype
-    else:
-        control += prototype
+        control = f'<p class="noibu-experiment-draft">Draft {escape(item["draftId"])} in Noibu{key}. The variation code must be live before this test is started.</p><a class="btn btn-primary" href="{escape(item["draftLink"])}" target="_blank" rel="noopener noreferrer">Open draft in Noibu</a>'
     why = '<span class="noibu-label">Why this test</span><p>' + escape(item['why']) + '</p>' if item['why'] else ''
     return (f'<section class="noibu-finding noibu-experiment"><div class="noibu-finding-heading"><span class="noibu-tag">Test {item["rank"]}</span><span class="noibu-impact">{escape(item["validation"])}</span></div>'
             f'<span class="noibu-label">What to change</span><h3>{escape(item["title"])}</h3><p>{escape(item["what"])}</p>{why}'

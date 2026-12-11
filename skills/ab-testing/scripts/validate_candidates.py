@@ -28,7 +28,7 @@ ROOT_3 = {'schema', 'reportId', 'generatedAt', 'domain', 'domainId', 'route', 'g
           'killed', 'companyId', 'siblings', 'market', 'readiness', 'existingTests'}
 TEST_3 = {'rank', 'title', 'origin', 'draftId', 'flagKey', 'surface', 'surfaceTemplate', 'variationName', 'what', 'why', 'hypothesis',
           'successMetric', 'metricVolume', 'validation', 'evidence', 'siteFacts', 'dormantNative', 'variations', 'setup', 'createInput',
-          'consoleFollowUps', 'overlap', 'fixFirst', 'prototypeComponent', 'prototypeViewport', 'prototypeUrl', 'design'}
+          'consoleFollowUps', 'overlap', 'fixFirst', 'prototypeComponent', 'prototypeViewport', 'design'}
 COMPONENTS = {'sticky-bar', 'move-block', 'insert-block', 'replace-copy', 'custom'}
 
 def require(condition, message):
@@ -216,7 +216,6 @@ def validate_3(value, warn):
         require(test.get('draftId') is None or test_id(test['draftId']), 'draftId must be the numeric Noibu test id')
         require(test.get('prototypeComponent') is None or test['prototypeComponent'] in COMPONENTS, 'prototypeComponent is one of ' + ', '.join(sorted(COMPONENTS)))
         require(test.get('prototypeViewport') is None or test['prototypeViewport'] in {'mobile', 'desktop'}, 'prototypeViewport is mobile or desktop')
-        require(test.get('prototypeUrl') is None or text(test['prototypeUrl']) and test['prototypeUrl'].startswith('https://') and not any(c.isspace() for c in test['prototypeUrl']), 'prototypeUrl is the https address a publish returned, or null')
         design = test.get('design')
         require(design is None or isinstance(design, dict) and design.get('confirmed') is True and type(design.get('specVersion')) is int and isinstance(design.get('spec'), list), 'design is a confirmed prototype design (confirmed, specVersion, spec) or null')
         require(test.get('setup') is None or isinstance(test['setup'], dict) and all(v is None or text(v) for v in test['setup'].values()), 'setup holds text fields')

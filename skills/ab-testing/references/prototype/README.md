@@ -18,7 +18,7 @@ Attended only. A scheduled or unattended run never builds a prototype. Its board
 | [components.md](components.md) | Step 5: choosing the first design for any test |
 | [spec-schema.md](spec-schema.md) | Writing the seed or any edit |
 | [edit-engine.md](edit-engine.md) | Every typed message while `editing` |
-| [publish.md](publish.md) | Publishing, republishing, "share it with my team", "send me the file" |
+| [deliver.md](deliver.md) | Giving the person the file, the first time and after every version; "share it with my team", "send me the file" |
 
 Scripts, all run as `python3 -B scripts/prototype/<name>` on the prototype's folder: `plan_slices.py`, `validate_spec.py`, `build_prototype.py`, `prune_css.py`. Never hand-write or edit `index.html`, `prototype-spec.json` or anything under `spec-history/`. A script that stops prints why and writes nothing: fix its input and run it again. Never edit or patch a script.
 
@@ -32,7 +32,7 @@ Scripts, all run as `python3 -B scripts/prototype/<name>` on the prototype's fol
 
 For a board action, load this conversation's `candidates.json` and match the action's report id, rank, title and hash, as a Create request does. If they don't match, say the board is out of date, rebuild and show it, and wait. A test from another conversation is never previewed: offer a fresh run.
 
-A request for a test whose prototype already exists in this conversation reopens it: give its link again (or the file), send the first reply's line again, and build nothing.
+A request for a test whose prototype already exists in this conversation reopens it: give its latest file again with the first reply's line, and build nothing.
 
 ## The folder and its state
 
@@ -42,13 +42,12 @@ Everything lives in `prototype/<key>/` beside `page.json`, in the task's output 
 | --- | --- | --- |
 | `test.json` | you | The test's `page.json` entry, including `prototypeViewport`. For a draft with no matching test: `title`, `what`, `why`, `setup` built from the draft's fields, `createInput` as the draft has it |
 | `context.json` | you | `domain`, `goal`, `dataLine`, `origin` (`finder`, `user` or `draft`), `draftId`, `requestedBy` (the person's first name when known, else "the merchant"), `captureLine`, `builtFrom`, `caveats`, `designAnswers`, `codeRefs`, `dormantNative` |
-| `state.json` | you, then the scripts | `key`, `rank`, `source` (`finder`, `draft` or `requested`), `title`, `draftId`, `connections`, `url`, `shared`, `sharedNoticeShown`, `createdAt`. The scripts add `state`, `version`, `builtFrom`, `viewport`, `captureLevel` |
+| `state.json` | you, then the scripts | `key`, `rank`, `source` (`finder`, `draft` or `requested`), `title`, `draftId`, `connections`, `createdAt`. The scripts add `state`, `version`, `builtFrom`, `viewport`, `captureLevel` |
 | `capture.json`, `shots/` | you, then `plan_slices.py` | The page ([capture](capture.md)) |
 | `built/` | you, `prune_css.py` | Code-built or composed blocks |
 | `seed.json`, `ops-<n>.json` | you | The first design, and each edit |
 | `prototype-spec.json`, `spec-history/`, `spec-final.json`, `page-update.json` | `validate_spec.py` | The design, its versions, and what a confirm changes in `page.json` |
-| `index.html` | `build_prototype.py` | The page |
-| `prototype.json` | you | Where it was published ([publish](publish.md)) |
+| `index.html` | `build_prototype.py` | The page. Each version is copied to the output location as its own file ([deliver](deliver.md)) |
 
 `origin` is set when the folder is made and never inferred later. A draft that matched a ranked test is `finder` and keeps that test's `why`.
 
@@ -70,7 +69,7 @@ States: no folder, then `editing` (a working copy exists), then `confirmed` (the
 
 The first message of the preparation starts with this line, as written, and says nothing else. A requested test has already had its own opening line from the narrow pass, so it gets none here.
 
-> This may take a while. I'll build a working copy of your page with the variation on it, then open it for you to try.
+> This may take a while. I'll build a working copy of your page with the variation on it, then give it to you to try.
 
 Then, in as few messages as the steps allow:
 
@@ -85,18 +84,20 @@ Then, in as few messages as the steps allow:
    ```
 
    Use "…from your request." for a requested test and "…from the draft." for a draft. When the capture or the code found a dormant native component with the same purpose, seed from its settings. When no library component fits, the design is a `custom` component: every test gets a working prototype.
-6. **Build and publish.**
+6. **Build and deliver.**
 
    ```shell
    python3 -B scripts/prototype/build_prototype.py prototype/<key>
    ```
 
-   It writes `index.html` and prints its size, or `not built:` and the reason. If the session can show a local page, look at it once before publishing and fix what is plainly broken. Publish as [publish](publish.md) describes, record the link, and rebuild `page.json`'s files. Don't show the board again.
-7. **The first reply**, as written, then the link on its own line:
+   It writes `index.html` and prints its size, or `not built:` and the reason. Deliver it as [deliver](deliver.md) describes: a file, linked as "Open the HTML prototype". Never publish it as a Site. Don't show the board again.
+7. **The first reply**, as written, then the file's link on its own line ([deliver](deliver.md)):
 
-   > The prototype is open. Tell me what to change, for example "make the bar black" or "show it from the first screen". When you're happy with it, say "I'm happy with this design".
+   > The prototype is ready. Open it below, then tell me what to change, for example "make the bar black" or "show it from the first screen". When you're happy with it, say "I'm happy with this design".
+   >
+   > Open the HTML prototype
 
-   When the page was delivered as a file, the first sentence is "The prototype is attached as a file." Before the line, add one sentence only when it applies: the page was built from screenshots, composed from code without a capture, or is an outline. Nothing else: no design summary, no board. If something failed, one line saying what failed instead.
+   Before the line, add one sentence only when it applies: the page was built from screenshots, composed from code without a capture, or is a simplified page. Nothing else: no design summary, no board. If something failed, one line saying what failed instead.
 
 ## The loop
 
@@ -104,11 +105,11 @@ While `state` is `editing`, read each typed message in this order:
 
 1. A confirmation, a share, a file request or a create request ("Leaving the loop" below).
 2. A design edit (look, position, trigger, which details show, the tested element's copy, block order, an added row): [the edit engine](edit-engine.md).
-3. A change to the test itself (metric, targeting, title, hypothesis): change `setup` and `createInput` together in `page.json` ([draft creation](../create-drafts.md) has the mapping), run `build_page.py`, copy the entry into `test.json`, then rebuild and republish the prototype so its summary matches. If the test is already a draft in Noibu, the draft is not edited: say so in one line.
+3. A change to the test itself (metric, targeting, title, hypothesis): change `setup` and `createInput` together in `page.json` ([draft creation](../create-drafts.md) has the mapping), run `build_page.py`, copy the entry into `test.json`, then rebuild the prototype and deliver the new file so its summary matches. If the test is already a draft in Noibu, the draft is not edited: say so in one line.
 4. A question ("does it cover the chat?", "what happens on desktop?"): one or two sentences from the design and the capture. No rebuild.
 5. A different test ("actually test the cart page", "show me test 3"): leave this prototype as it is, so it can be reopened, and handle the request from the skill's start.
 
-One message is one version. After each version: build, republish to the same Site, and reply in at most two short lines: what changed in plain words, with any assumption in parentheses, then exactly "Anything else to change?". No board.
+One message is one version. After each version: build, deliver the new file, and reply with what changed in plain words (one or two short lines, any assumption in parentheses), the link "Open the HTML prototype" on its own line, then exactly "Anything else to change?". No board.
 
 ## Leaving the loop
 
@@ -117,8 +118,8 @@ Nothing on the page is a button. The person types.
 | Typed | Does |
 | --- | --- |
 | "I'm happy with this design", "looks good", "that's the one", "I'm done" | Confirm (below) |
-| "share it with my team", "send it to my team" | [Publish](publish.md), "Share it with my team" |
-| "send me the file" | [Publish](publish.md), "Send me the file" |
+| "share it with my team", "send it to my team" | [Deliver](deliver.md), "Share it with my team" |
+| "send me the file" | [Deliver](deliver.md), "Send me the file" |
 | "create the test in Noibu", "make it a draft" (only without a draft) | [Draft creation](../create-drafts.md) for this test. The prototype stays open |
 | "build it", "implement it", "write the code" | Not available here yet. Confirm the design as it stands, then say that building the variation is a separate step this skill doesn't do yet, and what is available: creating the draft, and sharing the prototype with a developer |
 | After a confirm: "keep editing", or a design edit | `state` back to `editing`. For "keep editing" reply exactly "Tell me what to change."; an edit goes straight to the edit engine |
@@ -131,15 +132,15 @@ python3 -B scripts/prototype/validate_spec.py confirm prototype/<key>
 
 It writes `spec-final.json`, sets `state` to `confirmed`, and writes `page-update.json`: what the confirmed design changes in the test's entry. Copy it into `page.json`, on that test or draft entry, without retyping:
 
-- `design`, `prototypeUrl`, `prototypeComponent`, `prototypeViewport`, `what`, `devNotes` and `variationName`: as the file has them.
+- `design`, `prototypeComponent`, `prototypeViewport`, `what`, `devNotes` and `variationName`: as the file has them.
 - `setup.variations`: the file's `setupVariations`.
 - `createInput.variations`: rename the variation to match `variationNames` when an edit changed its name. A design with a second variation adds it there too, with the traffic split equally ([draft creation](../create-drafts.md) has the mapping). The control never changes.
 - Title, hypothesis, success metric and targeting change only when an edit changed how the test works. If one did, say so in one line and show the new hypothesis once.
 
-Run `build_page.py page.json` so `candidates.json` carries the design. Don't rebuild or republish the prototype: confirming changes nothing the page shows. The one exception is a confirm that changed the title, hypothesis, metric or targeting, which gets one rebuild and republish so the page's setup matches.
+Run `build_page.py page.json` so `candidates.json` carries the design. Don't rebuild the prototype or send a new file: confirming changes nothing the page shows. The one exception is a confirm that changed the title, hypothesis, metric or targeting, which gets one rebuild and a new file so the page's setup matches.
 
 Then reply in one or two lines: the design is saved with the test, and what the person can do next. Without a draft, that is creating the test in Noibu; show the rebuilt board so its button carries the confirmed design. With a draft, say the draft in Noibu is unchanged, and if the variation's name changed, that renaming it there is a separate request. Don't offer to write or deploy code.
 
 ## Coming back to it
 
-A prototype in `editing` or `confirmed` is work in progress. When the conversation continues after a break or a summary, read `state.json`, `prototype-spec.json` and this file before answering, name it as "the prototype of <title>", and carry on: the first reply's line again for `editing`, the confirm reply for `confirmed`. "Start over" keeps the prototype's files and its Site but begins the skill from its first question.
+A prototype in `editing` or `confirmed` is work in progress. When the conversation continues after a break or a summary, read `state.json`, `prototype-spec.json` and this file before answering, name it as "the prototype of <title>", and carry on: the first reply's line again for `editing`, the confirm reply for `confirmed`. "Start over" keeps the prototype's files but begins the skill from its first question.
