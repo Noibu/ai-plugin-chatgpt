@@ -1,6 +1,6 @@
 ---
 name: ab-testing
-description: Find A/B test opportunities on a Noibu-monitored store from Noibu data and the live site, preview a test as an interactive prototype, and create it as a Noibu draft. Use for "what should we A/B test", CRO or experiment ideas, prototyping or creating a test.
+description: Find A/B tests for a Noibu-monitored store from its data and live site, prototype a variation, create the Noibu draft, and build it (variation code, pull request or Shopify theme preview, QA, start). Use for "what should we A/B test", CRO ideas, or prototyping, creating or implementing a test.
 ---
 
 # A/B testing
@@ -8,14 +8,14 @@ description: Find A/B test opportunities on a Noibu-monitored store from Noibu d
 This skill replaces `ab-test-opportunity-finder`. A request, scheduled task or board action that names that skill is handled here.
 
 - Read [shared query guidance](../querying-noibu-data/SKILL.md) and [runtime/actions](../querying-noibu-data/references/chatgpt-runtime.md). Use skill `ab-testing` in call metadata.
-- Today this skill finds tests, shows a test's variation working in an interactive prototype, and creates tests as drafts in Noibu. It does not yet write or preview variation code, or start a test. When asked for one of those, say what is and isn't available here; a request for variation code follows [source access](../querying-noibu-data/references/source-access.md).
+- This skill finds tests, shows a variation working in an interactive prototype, creates tests as drafts in Noibu, and builds a test as far as the person asks: its variation code, a pull request, a preview on an unpublished Shopify theme, QA, and the start.
 - Question text, option labels and sentences marked "as written" in this skill's files are fixed wording. Ask a pick-one question with the session's native user-question tool when one is exposed; otherwise list the same options in chat. Then wait. Never pick for the person.
 
 ## Start
 
 1. Resolve the store. Keep its UUID for every Noibu call.
-2. If a prototype is open in this conversation (a `prototype/<key>/state.json` says `editing` or `confirmed`), read [the prototype](references/prototype/README.md) before answering: a typed message is most likely an edit to it.
-3. A board action, or a typed request about tests this conversation already found ("preview test 2", "create test 2", "show the drafts"), goes to "After the board" below.
+2. If a prototype is open in this conversation (a `prototype/<key>/state.json` says `editing` or `confirmed`), read [the prototype](references/prototype/README.md) before answering: a typed message is most likely an edit to it. If a build is under way (a `build/<key>/state.json`), read [the build](references/build/README.md) and that file first.
+3. A board action, or a typed request about tests this conversation already found ("preview test 2", "create test 2", "implement test 2", "show the drafts"), goes to "After the board" below.
 4. Otherwise ask the first question, unless the request already decides it:
    - Question: "What would you like to do for <domain>?"
    - "Find A/B test opportunities": "Analyze the last 30 days of data and the live site for ranked test ideas, plus the drafts you already have in Noibu."
@@ -25,7 +25,7 @@ This skill replaces `ab-test-opportunity-finder`. A request, scheduled task or b
 
 ## Find A/B test opportunities
 
-1. Read [goal and readiness](references/finder/goal-and-readiness.md): read the metric list from Noibu, ask the goal question, say the opening line, and run readiness. Readiness can end the run (no data, or too little traffic) or switch goals (checkout on another domain, events not instrumented).
+1. Read [goal and readiness](references/finder/goal-and-readiness.md): read the metric list from Noibu, ask the goal question, check for [script access](references/script-access.md) and ask for it once when it's off, say the opening line, and run readiness. Readiness can end the run (no data, or too little traffic) or switch goals (checkout on another domain, events not instrumented).
 2. Read [the phases](references/finder/phases.md), [the query battery](references/noibu-query-battery.md), the goal's file under `references/goals/`, and [the site read](references/finder/site-read.md). Run the two query batches and read the live site at the level the session allows.
 3. Synthesize as the phases describe, checking every survivor against [platform restrictions](references/platform-restrictions.md).
 4. Write `page.json` per [output format](references/output-format.md), using the mapping in [draft creation](references/create-drafts.md). Run `scripts/build_page.py`, build the board with the command it prints, and show it inline in the reply ([presentation](../querying-noibu-data/references/presentation.md)) followed by the line it prints. The board comes only from those two scripts; never write its HTML by hand.
@@ -40,20 +40,22 @@ This skill replaces `ab-test-opportunity-finder`. A request, scheduled task or b
 
 ## After the board
 
-- **Preview test** (a click, or typed: "preview test 2", "show me a prototype", "can I see it working first"): [the prototype](references/prototype/README.md). It builds a working copy of the page with the variation on it, gives it to the person as an HTML file to open, and from then on the person changes the design by typing. A draft listed in Noibu is previewed the same way, by naming it.
+- **Preview test** (a click, or typed: "preview test 2", "show me a prototype", "can I see it working first"): [the prototype](references/prototype/README.md). It builds a working copy of the page with the variation on it as an HTML file to open, and the person then changes the design by typing. A draft in Noibu is previewed the same way, by naming it.
 - **Create A/B test in Noibu** (a click or the same request typed): [draft creation](references/create-drafts.md). It creates one draft, records it, and rebuilds the board.
+- **Automate the implementation** (a click on a drafted test, or typed: "implement test 2", "build the free shipping draft", "take draft 987 live"): [the build](references/build/README.md). It asks what to automate before doing anything, then does only that. "Start the test" goes to its [hand-off and start](references/build/handoff-and-start.md).
 - **"Show the drafts":** the drafts table, as [draft creation](references/create-drafts.md) describes.
 - **Save, download or schedule:** [presentation actions](../querying-noibu-data/references/presentation-actions.md) and [connected delivery](../querying-noibu-data/references/scheduling-delivery.md). A schedule keeps the goal and the targeting rules.
-- Tests live in the conversation that found them. This conversation's `candidates.json` and the domain's drafts in Noibu are the only sources of tests. Don't load tests from an earlier conversation: they were ranked against data and a site that have since moved on. Offer a fresh run instead.
+- This conversation's `candidates.json` and the domain's drafts in Noibu are the only sources of tests. Don't load tests from an earlier conversation: they were ranked against data and a site that have since moved on. Offer a fresh run instead.
 
 ## Rules
 
-- **Writes need a request.** A find run changes nothing in Noibu. A draft is created only when the person asks for that test. Nothing here starts, pauses, stops or edits a test.
+- **Writes need a request.** A find run changes nothing in Noibu. A draft is created only when the person asks for that test or picks a build option. Nothing pauses or stops a test as part of a run.
+- **A build does only what the chosen option promised.** Code is written only from the store's connected source. The person merges and publishes. Theme files go only to an unpublished preview theme the build made. A test is started only after its code is proven live and the person confirms the start then. A scheduled run never builds.
 - **A prototype is only a page to look at.** It never creates a test, writes to the store, a theme or a repository, or starts anything, and it is built only when a person asks for it in an attended conversation.
-- **The site read has three levels:** read by script, viewed in a browser, or not checked. Use the highest one the session already allows and say which was reached. Never ask the person to change browser or developer settings for a find run; one note can say a fuller read is possible.
+- **The site read has three levels:** read by script, viewed in a browser, or not checked. Use the highest one the session allows and say which was reached. When scripts can't run, [ask for script access](references/script-access.md) once per conversation, never in a scheduled run, and carry on without it after a no.
 - **The cart.** For a cart or checkout goal, or all goals, an attended run adds one item to the cart, reads the cart, and puts the cart back exactly as it was, without asking first. It never clears a cart, never fills a checkout field and never places an order. A scheduled run never touches the cart. [The cart path](references/goals/cart-path.md) has the rules.
 - **Selectors come only from a scripted read.** Never invent one.
 - Null or missing data is not zero and is not a finding. Keep measured fact, correlation and hypothesis apart. Every number comes from this run.
 - No expected lift, sample size or run length: Noibu computes the days to a verdict at setup.
 - A link to Noibu comes from a tool result or a verified id ([console links](../querying-noibu-data/references/console-urls.md)).
-- Runtime files (`page.json`, `walkthrough.json`, the derived files, the board) go in the task's output folder, never in the skill folder.
+- Runtime files (`page.json`, `walkthrough.json`, the derived files, the board, `prototype/` and `build/`) go in the task's output folder, never in the skill folder.

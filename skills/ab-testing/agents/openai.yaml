@@ -1,6 +1,6 @@
 interface:
   display_name: "A/B Testing"
-  short_description: "Find, preview and create A/B tests in Noibu"
+  short_description: "Find, preview, create and build A/B tests in Noibu"
 
 dependencies:
   tools:

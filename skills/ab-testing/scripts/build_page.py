@@ -297,7 +297,8 @@ def build_report(page, candidates):
                    'label': window['label'] if text(window.get('label')) else window['start'][:10] + ' to ' + window['end'][:10]},
         'generatedAt': candidates['generatedAt'],
         'summary': summary,
-        'capabilities': {'createDraft': page.get('createAvailable', True) is True, 'previewTest': page.get('previewAvailable', True) is True},
+        'capabilities': {'createDraft': page.get('createAvailable', True) is True, 'previewTest': page.get('previewAvailable', True) is True,
+                         'automateImplementation': page.get('buildAvailable', True) is True},
     }
     if text(page.get('timezone')):
         report['timezone'] = page['timezone']
@@ -320,7 +321,7 @@ def build_drafts_table(page):
         why = _md(draft.get('why')) if text(draft.get('why')) else 'No matching finding in this run'
         rows.append(f"| {link} | {change} | {why} |" if with_why else f"| {link} | {change} |")
     head = ['| Draft | What to change | Why this test |', '|---|---|---|'] if with_why else ['| Draft | What to change |', '|---|---|']
-    hint = f'To see a draft working on a copy of your page, say "preview draft {_md(drafts[0]["draftId"])}".'
+    hint = f'To see a draft working on a copy of your page, say "preview draft {_md(drafts[0]["draftId"])}". To have it built, say "implement draft {_md(drafts[0]["draftId"])}".'
     return '\n'.join(['**Already drafted in Noibu**', '', *head, *rows, '', hint]) + '\n'
 
 

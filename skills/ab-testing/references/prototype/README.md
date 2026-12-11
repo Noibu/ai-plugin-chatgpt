@@ -121,7 +121,7 @@ Nothing on the page is a button. The person types.
 | "share it with my team", "send it to my team" | [Deliver](deliver.md), "Share it with my team" |
 | "send me the file" | [Deliver](deliver.md), "Send me the file" |
 | "create the test in Noibu", "make it a draft" (only without a draft) | [Draft creation](../create-drafts.md) for this test. The prototype stays open |
-| "build it", "implement it", "write the code" | Not available here yet. Confirm the design as it stands, then say that building the variation is a separate step this skill doesn't do yet, and what is available: creating the draft, and sharing the prototype with a developer |
+| "build it", "implement it", "write the code", or a click on **Automate the implementation** for this test | Confirm the design as it stands (below), then [the build](../build/README.md). Its question reads "Design confirmed. What would you like to automate?" |
 | After a confirm: "keep editing", or a design edit | `state` back to `editing`. For "keep editing" reply exactly "Tell me what to change."; an edit goes straight to the edit engine |
 
 ### Confirm
@@ -139,7 +139,7 @@ It writes `spec-final.json`, sets `state` to `confirmed`, and writes `page-updat
 
 Run `build_page.py page.json` so `candidates.json` carries the design. Don't rebuild the prototype or send a new file: confirming changes nothing the page shows. The one exception is a confirm that changed the title, hypothesis, metric or targeting, which gets one rebuild and a new file so the page's setup matches.
 
-Then reply in one or two lines: the design is saved with the test, and what the person can do next. Without a draft, that is creating the test in Noibu; show the rebuilt board so its button carries the confirmed design. With a draft, say the draft in Noibu is unchanged, and if the variation's name changed, that renaming it there is a separate request. Don't offer to write or deploy code.
+Then, unless the confirm came from a build request, reply in one or two lines: the design is saved with the test, and what the person can do next. Show the rebuilt board so its buttons carry the confirmed design. Without a draft, the next steps are creating the test in Noibu, or saying "build it" to have the variation written from this design. With a draft, say the draft in Noibu is unchanged (if the variation's name changed, renaming it there is a separate request), and that **Automate the implementation** builds it. A confirm alone never starts a build.
 
 ## Coming back to it
 

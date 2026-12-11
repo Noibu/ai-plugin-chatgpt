@@ -50,6 +50,10 @@ In a scheduled or unattended run nobody can answer. Use the goal the schedule wa
 
 A checkout-completes goal on a domain whose completion counters are zero (battery check #4) can't be measured. Say so in a `caveats` line and write the tests against checkout starts (Viewed page: page group Checkout).
 
+## Script access, before the long work
+
+Once the goal is known (and its pages, when asked), and before the opening line, check whether the session's browser can run a script on the store, and ask once when it can't: [script access](../script-access.md). In a scheduled run, skip this. With no browser there is nothing to ask: that reference's "With no browser at all" says what to note instead.
+
 ## The opening line
 
 The first message after the goal is known (and its pages, when asked) starts with this line, as written, and says nothing else:

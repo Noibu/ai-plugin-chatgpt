@@ -99,7 +99,7 @@ def validate(data):
     require('overviewContext' not in data or text(data['overviewContext'], 1000), 'Invalid overview context')
     require('overviewNotes' not in data or data['workflow'] == 'segment-analysis' and isinstance(data['overviewNotes'], list) and len(data['overviewNotes']) <= 3 and all(text(note, 1000) for note in data['overviewNotes']), 'Invalid overview notes')
     require(isinstance(data.get('capabilities', {}), dict), 'Invalid capabilities')
-    allowed_caps = {'createDraft', 'previewTest', 'ignoreIssue', 'draftPr', 'createTicket', 'persistContext'}
+    allowed_caps = {'createDraft', 'previewTest', 'automateImplementation', 'ignoreIssue', 'draftPr', 'createTicket', 'persistContext'}
     require(set(data.get('capabilities', {})) <= allowed_caps and all(type(x) is bool for x in data.get('capabilities', {}).values()), 'Unknown capability')
     for field, maximum in [('kpis', 8), ('funnel', 12), ('highlights', 6), ('tables', 8), ('findings', 12), ('caveats', 12)]:
         require(isinstance(data.get(field, []), list) and len(data.get(field, [])) <= maximum, f'Invalid {field}')
@@ -179,6 +179,8 @@ def action(data, kind, target=None):
         result['execution'] = {'route': 'native-pages', 'completion': 'page-saved-or-specific-blocker', 'audience': 'private-preserve-existing'}
     elif kind == 'preview-test':
         result['execution'] = {'route': 'ab-testing-prototype', 'delivery': 'html-file', 'writes': 'none-in-noibu-store-or-code', 'completion': 'prototype-shown-or-specific-blocker'}
+    elif kind == 'automate-implementation':
+        result['execution'] = {'route': 'ab-testing-build', 'first': 'ask-what-to-automate', 'writes': 'only-what-the-chosen-option-promises', 'merge': 'person-only', 'start': 'separate-confirmation-after-code-is-live'}
     elif kind == 'create-ticket':
         result['execution'] = {'route': 'ticket-destination-first', 'chooser': 'native-question-or-text', 'question': 'Where should the ticket go?', 'options': ['Linear', 'Jira', 'GitHub Issues', 'Notion'], 'connection': 'discover-after-selection', 'completion': 'verified-ticket-or-explicit-draft-or-specific-blocker'}
     return result
@@ -249,7 +251,8 @@ def render_experiment(item, control):
         setup += '<p><strong>Evidence</strong></p><ul>' + ''.join('<li>' + escape(e['claim']) + (' (correlation, not proof of cause)' if e.get('correlational') else '') + ' <span class="noibu-secondary">· ' + escape(e['source']) + '</span></li>' for e in item['evidence']) + '</ul>'
     if item['draftLink']:
         key = ' · flag key ' + escape(item['flagKey']) if item['flagKey'] else ''
-        control = f'<p class="noibu-experiment-draft">Draft {escape(item["draftId"])} in Noibu{key}. The variation code must be live before this test is started.</p><a class="btn btn-primary" href="{escape(item["draftLink"])}" target="_blank" rel="noopener noreferrer">Open draft in Noibu</a>'
+        # control arrives holding the build button, when the board offers it; the draft's link follows it.
+        control = f'<p class="noibu-experiment-draft">Draft {escape(item["draftId"])} in Noibu{key}. The variation code must be live before this test is started.</p>{control}<a class="btn{"" if control else " btn-primary"}" href="{escape(item["draftLink"])}" target="_blank" rel="noopener noreferrer">Open draft in Noibu</a>'
     why = '<span class="noibu-label">Why this test</span><p>' + escape(item['why']) + '</p>' if item['why'] else ''
     return (f'<section class="noibu-finding noibu-experiment"><div class="noibu-finding-heading"><span class="noibu-tag">Test {item["rank"]}</span><span class="noibu-impact">{escape(item["validation"])}</span></div>'
             f'<span class="noibu-label">What to change</span><h3>{escape(item["title"])}</h3><p>{escape(item["what"])}</p>{why}'
@@ -445,6 +448,8 @@ def render(data, candidates=None, standalone=False):
             control += button('Preview test', 'preview-test', {'rank': item['rank'], 'of': len(tests), 'title': item['title'], 'createInputHash': item['hash']}, True)
         if caps.get('createDraft') and not item['draftLink']:
             control += button('Create A/B test in Noibu', 'create-draft', {'rank': item['rank'], 'title': item['title'], 'createInputHash': item['hash']}, not caps.get('previewTest'))
+        if caps.get('automateImplementation') and item['draftLink']:
+            control += button('Automate the implementation', 'automate-implementation', {'rank': item['rank'], 'title': item['title'], 'draftId': item['draftId'], 'createInputHash': item['hash']}, True)
         experiments.append(render_experiment(item, control))
     if test_notes.get('outsideGoal'):
         experiments.append('<p class="noibu-secondary noibu-outside-goal">Also seen, outside this goal: ' + escape('; '.join(test_notes['outsideGoal'])) + '</p>')

@@ -14,15 +14,15 @@ Rules that hold at every level:
 
 ## Pick the level
 
-Use the level the finder's [site read](../finder/site-read.md) reached in this conversation, and check again only if something changed.
+Use the level the finder's [site read](../finder/site-read.md) reached in this conversation, and check again only if something changed. If this conversation has not yet checked for script access, [check and ask once](../script-access.md) before the capture.
 
 | Level | When | What it gives |
 | --- | --- | --- |
-| `scripted` | The session already has an approved way to run a script in the store's pages that may click | Measured blocks, the store's colours and fonts, copy as written, and which hidden components exist |
+| `scripted` | The session has an approved way to run a script in the store's pages that may click | Measured blocks, the store's colours and fonts, copy as written, and which hidden components exist |
 | `snapshot` | The session can open the page and save screenshots, but can't run a script | Screenshots stacked in order. Positions are approximate and the page says so |
-| `none` | No browser, or screenshots can't be saved as files | Nothing from the live page. The prototype is composed from code or drawn as an outline |
+| `none` | No browser, or screenshots can't be saved as files | Nothing from the live page. The prototype is composed from code or drawn as an outline. With no browser, the first reply carries the desktop-app line from [script access](../script-access.md) |
 
-Never ask the person to switch on a browser or developer setting for a prototype. One line can say a closer copy is possible once script access is on.
+Script access is asked for once per conversation, never twice. A person who declined it for the find run is not asked again here.
 
 ## Scripted
 

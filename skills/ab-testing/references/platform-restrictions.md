@@ -1,6 +1,6 @@
 # Platform restrictions and blast radius
 
-Read this wherever a test is proposed or described: the finder's synthesis, and a requested test before its narrow pass.
+Read this wherever a test is proposed, described or built: the finder's synthesis, a requested test before its narrow pass, and the build before any code is written.
 
 Two questions are asked of every test:
 
@@ -43,3 +43,5 @@ A merged variation is live code on every page that renders the file it lives in.
 
 - **Finder synthesis** ([phases](finder/phases.md), synthesis step 3): check every survivor against the two tables above for this store's platform. A payment or express checkout idea is framed as what can be tested (where the buttons appear), never as choosing or adding wallets. Kill one the merchant can't action (record it in `killed` with a plain reason, e.g. "not actionable on Shopify: checkout pages accept no custom code"), unless the same mechanism can move to a surface they control and still serve the goal (a reassurance line moved from the shipping step to the cart, a payment-icon row moved to the cart drawer): then reframe it there and say so in `why`. A candidate whose only realistic build breaks a blast-radius rule is reframed to a safe build or killed ("unsafe: would change every product page"). Every survivor's `devNotes` ends with one sentence on how the merchant ships it and what the merged code touches besides the tested element ("Ships as a new snippet in the collection grid section behind the flag; touches product cards on collection pages only; no product-specific values in the template").
 - **A requested test ("Create a specific A/B test"):** before the narrow pass runs, check the described change. If it fails, say in two short sentences why it can't ship as described and the nearest version that can, then ask once: "Use the nearest version (Recommended)" · "Describe a different change" · "Stop here". Never write up the original as described.
+- **The build's environment check** ([the build](build/README.md)): check the picked test again once the platform is known from the code. The platform may differ from the finder's guess, and a draft named by id was never checked. A test that fails stops before a draft, a branch or a preview exists.
+- **Before the patch is built** ([draft and code](build/draft-and-code.md)): write every line under the blast-radius rules, then review the change file by file. The pull request and the code hand-off carry a "Blast radius" line: the files changed, where each renders, and that visitors in the original see no change.

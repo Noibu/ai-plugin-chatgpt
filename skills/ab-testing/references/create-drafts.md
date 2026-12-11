@@ -42,7 +42,7 @@ A click is the person's decision on a test they read. Act on it without re-askin
 3. **Check the roster.** Read `noibu_list_ab_tests` for the domain. A test with this title that is RUNNING, PAUSED or STOPPED: stop and say so in one line. A DRAFT with this title: it already exists, so use its id and key and create nothing.
 4. **Create.** Call `noibu_create_ab_test` with `createInput` exactly as the file has it, plus the resolved `domainId` and the call metadata (`skillStep: "create-test"`). Never call the update or lifecycle tools as part of this.
 5. **After a timeout or an unclear result,** read the roster again before retrying. A duplicate draft is possible; never create a second one to obtain a link.
-6. **Record it.** Write the returned numeric id and flag key into that test's `draftId` and `flagKey` in `page.json`, run `build_page.py` again, rebuild the board and show it inline in the reply. The test now shows **Open draft in Noibu** in place of the button, and the other tests keep their buttons with unchanged hashes.
+6. **Record it.** Write the returned numeric id and flag key into that test's `draftId` and `flagKey` in `page.json`, run `build_page.py` again, rebuild the board and show it inline in the reply. The test now shows **Automate the implementation** and **Open draft in Noibu** in place of its buttons, and the other tests keep their buttons with unchanged hashes.
 7. **Reply** with the rebuilt board and one short line: the test is a draft in Noibu, with its link, and its variation code must be live before it is started. The link follows [console links](../../querying-noibu-data/references/console-urls.md): a canonical URL the tool returned, else the documented route from the domain UUID and the numeric id. When only a key came back, look that key up in the roster. Never build a link from a rank or a title.
 
 If the create call fails, say what failed in one line and leave the board as it was. A second Create on a test that is already a draft gives its link again and creates nothing.
@@ -60,6 +60,6 @@ Why the reminder matters: shoppers assigned to a variation whose code is not liv
 
 When the person asks for the drafts ("show the drafts", "which tests are drafted?", "what's already in Noibu?"), send the contents of `drafts-table.md` as the whole reply, as written: no words added, no row left out. Each row links the draft in Noibu. A request that names a draft outright is answered about that draft without showing the table first.
 
-## What this skill does not do yet
+## What creating a draft does not do
 
-Starting, pausing or stopping a test, editing a draft, writing variation code and previewing variation code on the store are separate requests, and none of them happens as a side effect of creating a draft. A stopped test can't be resumed. When someone asks for variation code, follow [source access](../../querying-noibu-data/references/source-access.md): code is written only from the store's connected and verified source, using [the SDK reference](shared/noibu-feature-flag-sdk.md) and [the platform notes](shared/platforms.md).
+Starting, pausing or stopping a test, editing a draft, writing variation code and previewing it on the store are separate requests, and none of them happens as a side effect of creating a draft. A stopped test can't be resumed. Variation code, a pull request, a theme preview and the start belong to [the build](build/README.md), which runs only when the person asks for it.

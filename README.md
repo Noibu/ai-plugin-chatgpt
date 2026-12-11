@@ -44,7 +44,7 @@ No API keys, CLI, or local configuration are needed; authentication is handled b
 | `segment-analysis` | Channel, device, and country performance |
 | `tech-diagnosis` | Errors and Core Web Vitals, with root cause and fixes |
 | `accessibility-audit` | WCAG 2.1 AA audit with optional fix drafts |
-| `ab-testing` | Ranked A/B test ideas from Noibu data and the live site, or one test you describe; an interactive prototype of the variation; the test created as a draft in Noibu |
+| `ab-testing` | Ranked A/B test ideas from Noibu data and the live site, or one test you describe; an interactive prototype of the variation; the test created as a draft in Noibu; and the build: variation code, a pull request or an unpublished Shopify preview theme, QA, and the start once the code is live |
 | `build-business-context` | Builds the business context file Noibu uses to reason about your store |
 | `querying-noibu-data` | Shared query guidance, presentation templates, and ChatGPT runtime rules |
 

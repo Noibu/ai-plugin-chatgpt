@@ -34,6 +34,7 @@ Top level:
 | `captureLine` | How the live site was checked: "Live-site check <date>, read by script at desktop size, <country> storefront (<currency>)", "..., viewed in a browser at desktop size, ...", or "Live site not checked: no browser in this session" |
 | `caveats` | Short notes, one line each, only when they apply (list below). The board shows every one under "Notes" |
 | `createAvailable` | `false` when the session has no `noibu_create_ab_test` tool, so the board shows no Create button. Omit otherwise |
+| `buildAvailable` | `false` only when a build could never run here (a scheduled or unattended run), so a drafted test shows no Automate the implementation button. Omit otherwise |
 | `previewAvailable` | `false` only when the session cannot run the skill's scripts or write files, so no prototype could be built and the board shows no Preview test button. Omit otherwise |
 | `timezone` | Optional IANA timezone, used to pre-fill the schedule form |
 | `tests` | The ranked tests, 3 to 6 (2 if only 2 survived; exactly 1 on the narrow pass) |
@@ -41,14 +42,14 @@ Top level:
 | `outsideGoal` | At most 2 one-line candidates that survived validation but act on another metric; omit for "All goals" |
 | `run` | Not shown; carried into `candidates.json`. See below |
 
-`caveats` lines, each only when it applies: how the site was read, or that it wasn't; that a fuller read is possible with script execution approved for the browser; that one item was added to the cart and the cart was restored (or what could not be restored); the goal defaulted to "All goals" or was switched; thin traffic and the widened window; several markets, tests written for the top one; a localized storefront most traffic doesn't see; the page was read on an unpublished preview theme; cart or checkout events not instrumented; the payment step not fully tracked; the blank-country exclusion; a third-party testing tool on the page; the mobile layout was not looked at; no business context saved; the metric list could not be confirmed. Nothing about how many candidates were removed: those go in `run.killed`.
+`caveats` lines, each only when it applies: how the site was read, or that it wasn't; that the site was viewed and not read by script; with no browser in an attended run, the desktop-app line from [script access](script-access.md), as written; that one item was added to the cart and the cart was restored (or what could not be restored); the goal defaulted to "All goals" or was switched; thin traffic and the widened window; several markets, tests written for the top one; a localized storefront most traffic doesn't see; the page was read on an unpublished preview theme; cart or checkout events not instrumented; the payment step not fully tracked; the blank-country exclusion; a third-party testing tool on the page; the mobile layout was not looked at; no business context saved; the metric list could not be confirmed. Nothing about how many candidates were removed: those go in `run.killed`.
 
 `run`:
 
 | Field | Content |
 | --- | --- |
 | `window` | Required: `{start, end, label, days, sessions, mobileShare}`. `start` and `end` are ISO 8601 with a timezone; `label` is how the board shows the window ("Nov 9 to Dec 8, 2026") |
-| `siteRead` | Required: `{level, viewport, readAt, storefront, surfaces, cartState, couldNotComplete, previewBar}`. `level` is `"scripted"`, `"snapshot"` or `"none"` ([site read](finder/site-read.md)); `readAt` is required unless the level is `"none"`. After a scripted read, the build fills `surfaces`, `cartState`, `couldNotComplete`, `storefront` and `previewBar` from `walkthrough.json` when they are absent |
+| `siteRead` | Required: `{level, viewport, readAt, storefront, surfaces, cartState, couldNotComplete, previewBar}`, plus `scriptAccess` (`"on"`, `"declined"` or `"unavailable"`) once [script access](script-access.md) has been checked. `level` is `"scripted"`, `"snapshot"` or `"none"` ([site read](finder/site-read.md)); `readAt` is required unless the level is `"none"`. After a scripted read, the build fills `surfaces`, `cartState`, `couldNotComplete`, `storefront` and `previewBar` from `walkthrough.json` when they are absent |
 | `readiness` | `{receivingData, funnelInstrumented, paymentStepTracked, businessContext, thinTraffic, splitCheckout?}` |
 | `market` | `{multiMarket, writtenFor}` |
 | `testingTools` | Third-party testing tools found on the page: a list (empty when checked and none found), or `null` when not checked. Omit after a scripted read; the build takes it from the record |
