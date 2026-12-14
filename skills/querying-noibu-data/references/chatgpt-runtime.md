@@ -18,11 +18,29 @@ Every Site save/resume starts with [the permission preflight](site-permissions.m
 
 Use file creation/export tools available in the user's ChatGPT session when a download is requested. Write only to the task's supported artifact/output location. Include domain, window, generation time, methodology, currency, and limitations; reuse prior evidence unless refresh was requested. Never save customer data into the installed skill directory. A generated standalone HTML report is static and contains no credentials or direct MCP calls. PDF creation is optional and requires the actual available document/PDF tools; render and inspect if those tools allow it. If a format is unsupported, deliver the report inline or in an available format and say which was produced.
 
+## Questions
+
+A pick-one question is asked one way, never two.
+
+- When the session exposes a native user-question tool, ask with it and put nothing about the question in the chat message: not the question, not its options, not a "reply with" line. Text a skill says to send before a question (a summary, an explanation) still goes in chat; the question itself does not.
+- List the options in chat only when the session has no such tool.
+- Why: two copies let the person answer one while the other stays open, and ChatGPT then reports the open one as "no longer active", which reads as a failure.
+- Ask one question at a time, and start no browser step or write while a question is waiting for its answer.
+- If the host reports a request as no longer active after the person has answered, the answer stands. Continue from it, and don't pass the host's message on as the reply.
+
 ## Browser
 
 Detect the browser capabilities in the current session; read their documentation and any matching available browser skill before acting. Use ChatGPT's supported browser-control API, never Claude browser tool names. A local Chrome session needs ChatGPT desktop and its extension, but can run in ChatGPT Work without selecting Codex. The built-in desktop browser uses a separate profile. The cloud browser does not inherit local cookies/tabs/extensions; availability and sign-in vary by plan/workspace.
 
 Use actual rendered evidence, page text, and screenshots through supported APIs. Read-only evaluation must remain read-only. Arbitrary JS injection, axe-core execution, DOM/CSS mutation, device emulation, or CDP access must be explicitly supported and authorized; do not infer those capabilities from ordinary click/screenshot support, and do not bypass unavailable operations through hidden APIs or a separate automation channel. Web search/page fetching is suitable for public policy text but does not prove rendered control placement or execute an accessibility scan.
+
+**Approvals.** A browser step can make ChatGPT ask the person to approve the site or the action.
+
+- Make one browser request at a time and wait for its result before the next. Never send browser requests in parallel, and never send another while an approval is pending: approving one can cancel the others.
+- Before the first browser step on a site, say in one line what is about to be asked ("ChatGPT may ask you to approve opening <domain>.").
+- A host reply that an approval request is no longer active, expired or was replaced is not a denial, and it is not an answer to give the person. Make that one request again, once, and wait. If it fails again, continue on the path that needs no browser and say what was not checked.
+- Never end a turn on the host's approval message alone. The person asked for a result, and every browser step has a path that finishes without it.
+- A decline by the person is final for that step. Never ask again in another form.
 
 Live cart walkthroughs require the user's request to cover them. Use a dedicated test session when possible. Record cart contents first, add at most one agreed/in-stock item, and remove only the item added by this workflow. Never clear a pre-existing cart. Confirm restoration, or explicitly report what could not be restored. Do not fill personal/payment information or place orders.
 

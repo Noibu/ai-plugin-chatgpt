@@ -8,8 +8,7 @@ description: Find A/B tests for a Noibu-monitored store from its data and live s
 This skill replaces `ab-test-opportunity-finder`. A request, scheduled task or board action that names that skill is handled here.
 
 - Read [shared query guidance](../querying-noibu-data/SKILL.md) and [runtime/actions](../querying-noibu-data/references/chatgpt-runtime.md). Use skill `ab-testing` in call metadata.
-- This skill finds tests, shows a variation working in an interactive prototype, creates tests as drafts in Noibu, and builds a test as far as the person asks: its variation code, a pull request, a preview on an unpublished Shopify theme, QA, and the start.
-- Question text, option labels and sentences marked "as written" in this skill's files are fixed wording. Ask a pick-one question with the session's native user-question tool when one is exposed; otherwise list the same options in chat. Then wait. Never pick for the person.
+- Question text, option labels and sentences marked "as written" in this skill's files are fixed wording. Ask a pick-one question one way only: with the session's native user-question tool when one is exposed, writing neither the question nor its options in chat. Only when there is no such tool, list the options in chat. Then wait. Never pick for the person, and start nothing while a question is open ([runtime](../querying-noibu-data/references/chatgpt-runtime.md), "Questions").
 
 ## Start
 

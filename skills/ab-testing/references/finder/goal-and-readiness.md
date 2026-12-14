@@ -2,7 +2,7 @@
 
 Read this when a find run starts. [Phases](phases.md) covers everything after readiness.
 
-Questions here follow the shared pick-one convention: use the session's native user-question tool when one is exposed, otherwise list the same options in chat, then wait for an answer. Never pick for the person. Question text and option labels in this file are fixed wording.
+Questions here follow the shared pick-one convention: ask with the session's native user-question tool when one is exposed, and then write neither the question nor its options in chat. Only when there is no such tool, list the same options in chat. Then wait. Never pick for the person. Question text and option labels in this file are fixed wording.
 
 ## The metric catalogue (read from Noibu every run)
 

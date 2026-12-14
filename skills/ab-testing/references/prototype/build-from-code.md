@@ -70,7 +70,7 @@ Build and look at the page in the phone frame. Check the content against the des
 
 ## 4. When the code doesn't match what is live
 
-If fewer than 80% of the built blocks match their screenshots, the code may not be what the store runs (an unmerged branch, or a theme published from somewhere else). Say so in one line and ask once, as a pick-one question: use the session's native user-question tool when one is exposed, otherwise list the same options in chat, then wait.
+If fewer than 80% of the built blocks match their screenshots, the code may not be what the store runs (an unmerged branch, or a theme published from somewhere else). Say so in one line and ask once, as a pick-one question: use the session's native user-question tool when one is exposed, and then write neither the question nor its options in chat. Only when there is no such tool, list the same options in chat. Then wait.
 
 - `Use screenshots for those blocks (Recommended)`
 - `Read the live theme instead` (only when the live theme is readable)

@@ -4,7 +4,7 @@ Read this when a build is asked for: an **Automate the implementation** click on
 
 The build takes one test from an idea to as far as the person asks: the variation code shown in the chat, a pull request, a preview on an unpublished Shopify theme, or all the way to a started test. It always asks how far to go, and it stops there.
 
-Questions here follow the shared pick-one convention: ask with the session's native user-question tool when one is exposed, otherwise list the same options in chat, then wait. Never pick for the person. Lines marked "as written" are fixed wording.
+Questions here follow the shared pick-one convention: ask with the session's native user-question tool when one is exposed, and then write neither the question nor its options in chat. Only when there is no such tool, list the same options in chat. Then wait. Never pick for the person. Lines marked "as written" are fixed wording.
 
 ## What holds in every build
 
