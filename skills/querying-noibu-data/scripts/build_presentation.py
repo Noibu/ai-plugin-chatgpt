@@ -184,7 +184,7 @@ def action(data, kind, target=None):
     return result
 
 def candidate_data(data, candidates):
-    """(tests, route) for the board, from a validated A/B handoff (schema 3, or the older 2)."""
+    """(tests, route, notes) for the board, from a validated A/B handoff (schema 3, or the older 2)."""
     if candidates is None:
         return [], None, []
     require(data['workflow'] == 'ab-testing', 'Candidates belong to the A/B testing workflow')
@@ -208,7 +208,7 @@ def candidate_data(data, candidates):
     return result, candidates.get('route'), candidates.get('caveats', [])
 
 def render_experiment(item, control):
-    """One ranked test, as the Claude card shows it: number, what to change, why, buttons. Setup and notes stay in the candidates file."""
+    """One ranked test, as the Claude card shows it: number, what to change, why, buttons. Its setup stays in the candidates file."""
     if item['draftLink']:
         # control arrives holding the build button, when the board offers it; the draft's link follows it.
         control += f'<a class="btn{"" if control else " btn-primary"}" href="{escape(item["draftLink"])}" target="_blank" rel="noopener noreferrer">Open draft in Noibu</a>'
@@ -462,8 +462,8 @@ def render(data, candidates=None, standalone=False):
     plain_heading = '  <h2 class="noibu-plain-heading">' + ('A/B test' if test_route == 'requested' else 'New opportunities') + '</h2>\n' if tests_only else ''
     if data.get('auditLayout') == 'summary-actions' or tests_only:
         template = re.sub(r'  <section class="noibu-overview">.*?  </section>\n', lambda match: plain_heading, template, count=1, flags=re.S)
-    # A board of tests ends on one short muted line, as the Claude card does: the run's first four notes.
     notes = [] if tests else data.get('caveats', [])
+    # A board of tests ends on one short muted line instead, as the Claude card does: the run's first four notes.
     short_notes = ' '.join(x.strip() if x.strip()[-1:] in '.!?' else x.strip() + '.' for x in list(dict.fromkeys(data.get('caveats', []) + test_caveats))[:4]) if tests else ''
     values = {'ROOT': root, 'TITLE': escape(TITLES.get(data['workflow'], data['workflow'].replace('-', ' ').title())), 'DOMAIN': escape(data['domain']['name']), 'WINDOW': escape(data['window'].get('label', data['window']['start'] + ' – ' + data['window']['end'])), 'GENERATED': escape(data['generatedAt']), 'SUMMARY': '<p class="noibu-summary">' + escape(data['summary']) + '</p>', 'KPIS': '<div class="noibu-kpis">' + kpis + '</div>' if kpis else '', 'HIGHLIGHTS': '<div class="noibu-highlights">' + highlights + '</div>' if highlights else '', 'FUNNEL': funnel, 'TABLES': tables, 'FINDINGS': ''.join(findings), 'EXPERIMENTS': ''.join(experiments), 'CAVEATS': '<details class="noibu-caveats" open><summary>Evidence & coverage</summary><ul>' + ''.join('<li>' + escape(x) + '</li>' for x in notes) + '</ul></details>' if notes else '', 'ACTIONS': controls, 'MODEL': safe_json(model), 'CONTROLLER': (HERE / 'assets/presentation/actions.js').read_text(), 'STYLE': (HERE / 'assets/presentation/report.css').read_text().replace('{{ROOT}}', root)}
     values['CONTROLLER'] = controller
