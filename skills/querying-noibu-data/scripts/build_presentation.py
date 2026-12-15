@@ -186,7 +186,7 @@ def action(data, kind, target=None):
 def candidate_data(data, candidates):
     """(tests, route) for the board, from a validated A/B handoff (schema 3, or the older 2)."""
     if candidates is None:
-        return [], None
+        return [], None, []
     require(data['workflow'] == 'ab-testing', 'Candidates belong to the A/B testing workflow')
     module_path = HERE.parent / 'ab-testing/scripts/validate_candidates.py'
     spec = importlib.util.spec_from_file_location('noibu_candidates', module_path)
@@ -205,7 +205,7 @@ def candidate_data(data, candidates):
         draft = item.get('draftId')
         result.append({'rank': item['rank'], 'title': item['title'], 'what': item['what'], 'why': item.get('why'), 'hash': digest, 'draftId': draft,
                        'draftLink': links.console_link(candidates['domainId'], 'ab-test', draft) if draft is not None else None})
-    return result, candidates.get('route')
+    return result, candidates.get('route'), candidates.get('caveats', [])
 
 def render_experiment(item, control):
     """One ranked test, as the Claude card shows it: number, what to change, why, buttons. Setup and notes stay in the candidates file."""
@@ -397,7 +397,7 @@ def render(data, candidates=None, standalone=False):
             if sections:
                 grouped.append('<section class="noibu-finding-group"><h2>' + title + '</h2>' + ''.join(sections) + '</section>')
         findings = grouped
-    tests, test_route = candidate_data(data, candidates)
+    tests, test_route, test_caveats = candidate_data(data, candidates)
     experiments = []
     for item in tests:
         control = ''
@@ -457,14 +457,15 @@ def render(data, candidates=None, standalone=False):
             more_count = len(findings) - 3
             more_label = ' more opportunity' if more_count == 1 else ' more opportunities'
             findings = findings[:3] + ['<details class="noibu-more-findings"><summary>' + str(more_count) + more_label + '</summary>' + ''.join(findings[3:]) + '</details>']
-    if data.get('auditLayout') == 'summary-actions':
-        template = re.sub(r'  <section class="noibu-overview">.*?  </section>\n', '', template, count=1, flags=re.S)
-    if tests and not (kpis or funnel or highlights or tables):
-        # A board of tests only: keep the heading, drop the empty overview panel under it.
-        template = re.sub(r'\n    <div class="noibu-overview-content">.*?    </div>', '', template, count=1, flags=re.S)
-    # A board of tests shows no notes: the run's caveats stay in the candidates file.
+    # A board of tests only opens on a plain heading, as the Claude card does: no bar, no panel under it.
+    tests_only = bool(tests) and not (kpis or funnel or highlights or tables)
+    plain_heading = '  <h2 class="noibu-plain-heading">' + ('A/B test' if test_route == 'requested' else 'New opportunities') + '</h2>\n' if tests_only else ''
+    if data.get('auditLayout') == 'summary-actions' or tests_only:
+        template = re.sub(r'  <section class="noibu-overview">.*?  </section>\n', lambda match: plain_heading, template, count=1, flags=re.S)
+    # A board of tests ends on one short muted line, as the Claude card does: the run's first four notes.
     notes = [] if tests else data.get('caveats', [])
-    values = {'ROOT': root, 'TITLE': escape(TITLES.get(data['workflow'], data['workflow'].replace('-', ' ').title())), 'DOMAIN': escape(data['domain']['name']), 'WINDOW': escape(data['window'].get('label', data['window']['start'] + ' – ' + data['window']['end'])), 'GENERATED': escape(data['generatedAt']), 'SUMMARY': escape(data['summary']), 'KPIS': '<div class="noibu-kpis">' + kpis + '</div>' if kpis else '', 'HIGHLIGHTS': '<div class="noibu-highlights">' + highlights + '</div>' if highlights else '', 'FUNNEL': funnel, 'TABLES': tables, 'FINDINGS': ''.join(findings), 'EXPERIMENTS': ''.join(experiments), 'CAVEATS': '<details class="noibu-caveats" open><summary>Evidence & coverage</summary><ul>' + ''.join('<li>' + escape(x) + '</li>' for x in notes) + '</ul></details>' if notes else '', 'ACTIONS': controls, 'MODEL': safe_json(model), 'CONTROLLER': (HERE / 'assets/presentation/actions.js').read_text(), 'STYLE': (HERE / 'assets/presentation/report.css').read_text().replace('{{ROOT}}', root)}
+    short_notes = ' '.join(x.strip() if x.strip()[-1:] in '.!?' else x.strip() + '.' for x in list(dict.fromkeys(data.get('caveats', []) + test_caveats))[:4]) if tests else ''
+    values = {'ROOT': root, 'TITLE': escape(TITLES.get(data['workflow'], data['workflow'].replace('-', ' ').title())), 'DOMAIN': escape(data['domain']['name']), 'WINDOW': escape(data['window'].get('label', data['window']['start'] + ' – ' + data['window']['end'])), 'GENERATED': escape(data['generatedAt']), 'SUMMARY': '<p class="noibu-summary">' + escape(data['summary']) + '</p>', 'KPIS': '<div class="noibu-kpis">' + kpis + '</div>' if kpis else '', 'HIGHLIGHTS': '<div class="noibu-highlights">' + highlights + '</div>' if highlights else '', 'FUNNEL': funnel, 'TABLES': tables, 'FINDINGS': ''.join(findings), 'EXPERIMENTS': ''.join(experiments), 'CAVEATS': '<details class="noibu-caveats" open><summary>Evidence & coverage</summary><ul>' + ''.join('<li>' + escape(x) + '</li>' for x in notes) + '</ul></details>' if notes else '', 'ACTIONS': controls, 'MODEL': safe_json(model), 'CONTROLLER': (HERE / 'assets/presentation/actions.js').read_text(), 'STYLE': (HERE / 'assets/presentation/report.css').read_text().replace('{{ROOT}}', root)}
     values['CONTROLLER'] = controller
     if segment and data.get('overviewNotes'):
         values['HIGHLIGHTS'] += '<div class="noibu-overview-notes" role="note" aria-label="Data notes">' + ''.join('<p><strong>Data note:</strong> ' + escape(note) + '</p>' for note in data['overviewNotes']) + '</div>'
@@ -473,6 +474,11 @@ def render(data, candidates=None, standalone=False):
         values['TITLE'] = 'Overview'
     if test_route == 'requested':
         values['TITLE'] = 'A/B test'
+    if data['workflow'] == 'ab-testing':
+        # No summary line either: the data and site-check lines stay in the candidates file.
+        values['SUMMARY'] = ''
+    if short_notes:
+        values['CAVEATS'] = '<p class="noibu-notes">Notes: ' + escape(short_notes) + '</p>'
     fragment = re.sub(r'\{\{([A-Z]+)\}\}', lambda match: values[match.group(1)], template)
     fragment = fragment.replace('class="noibu-board"', f'class="noibu-board" data-noibu-workflow="{data["workflow"]}"', 1)
     if data['workflow'] in ANALYTICS:

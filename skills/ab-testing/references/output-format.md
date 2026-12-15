@@ -30,9 +30,9 @@ Top level:
 | `goal` | The goal as the person chose it ("Increase add to cart rate"), or "All goals" |
 | `successMetricLabel` | The goal's metric label; omit for "All goals" |
 | `catalogue` | This run's metric catalogue: `{source: "schema" or "fallback", success: [codes], secondary: [codes], maxSecondary, pageScoped: [codes]}` |
-| `dataLine` | "Noibu, <window> (<N> days, about <sessions> sessions, <mobile share>)", plus one clause when it applies: the market the tests are written for, "checkout is tracked on <sibling domain>", or the split-checkout clause |
-| `captureLine` | How the live site was checked: "Live-site check <date>, read by script at desktop size, <country> storefront (<currency>)", "..., viewed in a browser at desktop size, ...", or "Live site not checked: no browser in this session" |
-| `caveats` | Short notes, one line each, only when they apply (list below). Kept in `candidates.json` as the run's record and used to answer the person's questions. The board does not show them |
+| `dataLine` | "Noibu, <window> (<N> days, about <sessions> sessions, <mobile share>)", plus one clause when it applies: the market the tests are written for, "checkout is tracked on <sibling domain>", or the split-checkout clause. The run's record: the board does not show it |
+| `captureLine` | How the live site was checked: "Live-site check <date>, read by script at desktop size, <country> storefront (<currency>)", "..., viewed in a browser at desktop size, ...", or "Live site not checked: no browser in this session". The run's record: the board does not show it |
+| `caveats` | Short notes, one line each, only when they apply (list below). The board shows the first four as one short "Notes:" line under the tests, so put the ones the person most needs first. All of them stay in `candidates.json` as the run's record, used to answer the person's questions |
 | `createAvailable` | `false` when the session has no `noibu_create_ab_test` tool, so the board shows no Create button. Omit otherwise |
 | `buildAvailable` | `false` only when a build could never run here (a scheduled or unattended run), so a drafted test shows no Automate the implementation button. Omit otherwise |
 | `previewAvailable` | `false` only when the session cannot run the skill's scripts or write files, so no prototype could be built and the board shows no Preview test button. Omit otherwise |

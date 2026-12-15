@@ -56,7 +56,7 @@ Where it goes:
 
 | Step | Where the line goes |
 | --- | --- |
-| The finder | One entry in `caveats`, and one line in the reply after the closing text: the board shows no notes |
+| The finder | One entry in `caveats`, among the first four, so it shows in the board's notes |
 | A prototype | In the first reply, after the sentence saying what the page was built from |
 | The build's QA | In the hand-off, beside the verdict that nothing was checked |
 
