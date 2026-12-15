@@ -23,8 +23,6 @@ VITALS = {'INP': (200, 500, 'ms'), 'LCP': (2500, 4000, 'ms'), 'CLS': (0.1, 0.25,
 # Boards made before the A/B skill was renamed still name the old workflow.
 WORKFLOW_ALIASES = {'ab-test-opportunity-finder': 'ab-testing'}
 TITLES = {'ab-testing': 'A/B test opportunities'}
-METRIC_LABELS = {'ADD_TO_CART_RATE': 'Add to cart rate', 'CHECKOUT_CONVERSION_RATE': 'Checkout conversion rate', 'PAGE_VIEW_TO_URL_RATE': 'Viewed page', 'AVERAGE_ORDER_VALUE': 'Average order value'}
-VALIDATION_LABELS = {'scripted': 'Checked on the live site', 'verified': 'Checked on the live site', 'snapshot': 'Viewed on the live site', 'partial': 'Partly checked on the live site', 'none': 'Not checked on the live site', 'unvalidated': 'Not checked on the live site'}
 link_spec = importlib.util.spec_from_file_location('noibu_console_links', Path(__file__).with_name('console_links.py'))
 links = importlib.util.module_from_spec(link_spec)
 link_spec.loader.exec_module(links)
@@ -185,25 +183,10 @@ def action(data, kind, target=None):
         result['execution'] = {'route': 'ticket-destination-first', 'chooser': 'native-question-or-text', 'question': 'Where should the ticket go?', 'options': ['Linear', 'Jira', 'GitHub Issues', 'Notion'], 'connection': 'discover-after-selection', 'completion': 'verified-ticket-or-explicit-draft-or-specific-blocker'}
     return result
 
-def metric_label(value):
-    label = METRIC_LABELS.get(value['metric'], value['metric'].replace('_', ' ').capitalize())
-    if value.get('pageGroup'):
-        return label + ': page group ' + value['pageGroup']
-    return label + ': ' + value['pageUrl'] if value.get('pageUrl') else label
-
-def targeting_label(create):
-    """What the create call will actually send, in the setup screen's words."""
-    parts = []
-    if create.get('deviceTypes'):
-        parts.append('Device type is ' + ' or '.join('Mobile' if x == 'mobile' else 'Desktop' for x in create['deviceTypes']))
-    for condition in create.get('utmConditions', []):
-        parts.append('UTM ' + condition['parameter'].replace('utm_', '') + ' is ' + ' or '.join(condition['values']))
-    return ' and '.join(parts) or 'Everyone'
-
 def candidate_data(data, candidates):
-    """(tests, notes) for the board, from a validated A/B handoff (schema 3, or the older 2)."""
+    """(tests, route) for the board, from a validated A/B handoff (schema 3, or the older 2)."""
     if candidates is None:
-        return [], {}
+        return [], None
     require(data['workflow'] == 'ab-testing', 'Candidates belong to the A/B testing workflow')
     module_path = HERE.parent / 'ab-testing/scripts/validate_candidates.py'
     spec = importlib.util.spec_from_file_location('noibu_candidates', module_path)
@@ -220,43 +203,18 @@ def candidate_data(data, candidates):
         # The hash covers exactly what Create sends, so recording a draft id later does not change it.
         digest = hashlib.sha256(json.dumps(create, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest()
         draft = item.get('draftId')
-        result.append({
-            'rank': item['rank'], 'title': item['title'], 'what': item['what'], 'why': item.get('why'), 'hypothesis': item.get('hypothesis'),
-            'validation': VALIDATION_LABELS[item['validation'].get('level') or item['validation'].get('status')],
-            'metric': metric_label(create['successMetric']), 'hash': digest, 'targeting': targeting_label(create),
-            'secondary': [metric_label(m) for m in create.get('secondaryMetrics', [])], 'variations': create['variations'],
-            'evidence': item.get('evidence', []), 'surface': item.get('surface'), 'metricVolume': item.get('metricVolume'),
-            'overlap': item.get('overlap'), 'fixFirst': item.get('fixFirst'), 'followUps': [x for x in item.get('consoleFollowUps', []) if text(x)],
-            'devNotes': next((v['devNotes'] for v in item.get('variations', []) if text(v.get('devNotes'))), None),
-            'draftId': draft, 'flagKey': item.get('flagKey'),
-            'draftLink': links.console_link(candidates['domainId'], 'ab-test', draft) if draft is not None else None,
-        })
-    return result, {'outsideGoal': candidates.get('outsideGoal', []), 'caveats': candidates.get('caveats', []), 'route': candidates.get('route')}
+        result.append({'rank': item['rank'], 'title': item['title'], 'what': item['what'], 'why': item.get('why'), 'hash': digest, 'draftId': draft,
+                       'draftLink': links.console_link(candidates['domainId'], 'ab-test', draft) if draft is not None else None})
+    return result, candidates.get('route')
 
 def render_experiment(item, control):
-    """One ranked test. Metric and targeting stay visible: they are what a Create click sends."""
-    fact = lambda label, value: '<div><dt class="noibu-label">' + label + '</dt><dd>' + escape(value) + '</dd></div>'
-    facts = fact('Success metric', item['metric']) + fact('Targeting', item['targeting'])
-    if item['surface']:
-        facts += fact('Page', item['surface'])
-    rows = ''.join('<tr><td>' + escape(v['name']) + '</td><td>' + ('Control' if v['isControl'] else 'Variation') + '</td><td class="noibu-numeric tabular-nums">' + escape(format(v['trafficSplit'], 'g')) + '%</td></tr>' for v in item['variations'])
-    line = lambda label, value: '<p><strong>' + label + '</strong> ' + escape(value) + '</p>' if value else ''
-    setup = line('Hypothesis', item['hypothesis'])
-    setup += '<div class="table-responsive"><table class="table table-sm"><thead><tr><th scope="col">Variation</th><th scope="col">Role</th><th scope="col" class="noibu-numeric">Traffic</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-    setup += line('Secondary metrics', ', '.join(item['secondary']) or 'None')
-    setup += line('Traffic', item['metricVolume']) + line('Overlap', item['overlap']) + line('Fix first', item['fixFirst'])
-    setup += line('Set in the console after creating', '; '.join(item['followUps']))
-    setup += line('Developer notes', item['devNotes'])
-    if item['evidence']:
-        setup += '<p><strong>Evidence</strong></p><ul>' + ''.join('<li>' + escape(e['claim']) + (' (correlation, not proof of cause)' if e.get('correlational') else '') + ' <span class="noibu-secondary">· ' + escape(e['source']) + '</span></li>' for e in item['evidence']) + '</ul>'
+    """One ranked test, as the Claude card shows it: number, what to change, why, buttons. Setup and notes stay in the candidates file."""
     if item['draftLink']:
-        key = ' · flag key ' + escape(item['flagKey']) if item['flagKey'] else ''
         # control arrives holding the build button, when the board offers it; the draft's link follows it.
-        control = f'<p class="noibu-experiment-draft">Draft {escape(item["draftId"])} in Noibu{key}. The variation code must be live before this test is started.</p>{control}<a class="btn{"" if control else " btn-primary"}" href="{escape(item["draftLink"])}" target="_blank" rel="noopener noreferrer">Open draft in Noibu</a>'
+        control += f'<a class="btn{"" if control else " btn-primary"}" href="{escape(item["draftLink"])}" target="_blank" rel="noopener noreferrer">Open draft in Noibu</a>'
     why = '<span class="noibu-label">Why this test</span><p>' + escape(item['why']) + '</p>' if item['why'] else ''
-    return (f'<section class="noibu-finding noibu-experiment"><div class="noibu-finding-heading"><span class="noibu-tag">Test {item["rank"]}</span><span class="noibu-impact">{escape(item["validation"])}</span></div>'
-            f'<span class="noibu-label">What to change</span><h3>{escape(item["title"])}</h3><p>{escape(item["what"])}</p>{why}'
-            f'<dl class="noibu-experiment-facts">{facts}</dl><details class="noibu-experiment-setup"><summary>Test setup</summary>{setup}</details><div class="viz-row">{control}</div></section>')
+    return (f'<section class="noibu-finding noibu-experiment"><div class="noibu-finding-heading"><span class="noibu-tag">Test {item["rank"]}</span></div>'
+            f'<span class="noibu-label">What to change</span><h3>{escape(item["title"])}</h3><p>{escape(item["what"])}</p>{why}<div class="viz-row">{control}</div></section>')
 
 def render_funnel(data):
     """One shared linear count scale; connectors may rise for express checkout."""
@@ -439,7 +397,7 @@ def render(data, candidates=None, standalone=False):
             if sections:
                 grouped.append('<section class="noibu-finding-group"><h2>' + title + '</h2>' + ''.join(sections) + '</section>')
         findings = grouped
-    tests, test_notes = candidate_data(data, candidates)
+    tests, test_route = candidate_data(data, candidates)
     experiments = []
     for item in tests:
         control = ''
@@ -451,8 +409,6 @@ def render(data, candidates=None, standalone=False):
         if caps.get('automateImplementation') and item['draftLink']:
             control += button('Automate the implementation', 'automate-implementation', {'rank': item['rank'], 'title': item['title'], 'draftId': item['draftId'], 'createInputHash': item['hash']}, True)
         experiments.append(render_experiment(item, control))
-    if test_notes.get('outsideGoal'):
-        experiments.append('<p class="noibu-secondary noibu-outside-goal">Also seen, outside this goal: ' + escape('; '.join(test_notes['outsideGoal'])) + '</p>')
     if data['workflow'] == 'accessibility-audit' and data.get('findings'):
         if data.get('auditLayout') == 'summary-actions':
             findings = []
@@ -506,15 +462,16 @@ def render(data, candidates=None, standalone=False):
     if tests and not (kpis or funnel or highlights or tables):
         # A board of tests only: keep the heading, drop the empty overview panel under it.
         template = re.sub(r'\n    <div class="noibu-overview-content">.*?    </div>', '', template, count=1, flags=re.S)
-    notes = list(dict.fromkeys(data.get('caveats', []) + test_notes.get('caveats', [])))
-    values = {'ROOT': root, 'TITLE': escape(TITLES.get(data['workflow'], data['workflow'].replace('-', ' ').title())), 'DOMAIN': escape(data['domain']['name']), 'WINDOW': escape(data['window'].get('label', data['window']['start'] + ' – ' + data['window']['end'])), 'GENERATED': escape(data['generatedAt']), 'SUMMARY': escape(data['summary']), 'KPIS': '<div class="noibu-kpis">' + kpis + '</div>' if kpis else '', 'HIGHLIGHTS': '<div class="noibu-highlights">' + highlights + '</div>' if highlights else '', 'FUNNEL': funnel, 'TABLES': tables, 'FINDINGS': ''.join(findings), 'EXPERIMENTS': ''.join(experiments), 'CAVEATS': '<details class="noibu-caveats" open><summary>' + ('Notes' if tests else 'Evidence & coverage') + '</summary><ul>' + ''.join('<li>' + escape(x) + '</li>' for x in notes) + '</ul></details>' if notes else '', 'ACTIONS': controls, 'MODEL': safe_json(model), 'CONTROLLER': (HERE / 'assets/presentation/actions.js').read_text(), 'STYLE': (HERE / 'assets/presentation/report.css').read_text().replace('{{ROOT}}', root)}
+    # A board of tests shows no notes: the run's caveats stay in the candidates file.
+    notes = [] if tests else data.get('caveats', [])
+    values = {'ROOT': root, 'TITLE': escape(TITLES.get(data['workflow'], data['workflow'].replace('-', ' ').title())), 'DOMAIN': escape(data['domain']['name']), 'WINDOW': escape(data['window'].get('label', data['window']['start'] + ' – ' + data['window']['end'])), 'GENERATED': escape(data['generatedAt']), 'SUMMARY': escape(data['summary']), 'KPIS': '<div class="noibu-kpis">' + kpis + '</div>' if kpis else '', 'HIGHLIGHTS': '<div class="noibu-highlights">' + highlights + '</div>' if highlights else '', 'FUNNEL': funnel, 'TABLES': tables, 'FINDINGS': ''.join(findings), 'EXPERIMENTS': ''.join(experiments), 'CAVEATS': '<details class="noibu-caveats" open><summary>Evidence & coverage</summary><ul>' + ''.join('<li>' + escape(x) + '</li>' for x in notes) + '</ul></details>' if notes else '', 'ACTIONS': controls, 'MODEL': safe_json(model), 'CONTROLLER': (HERE / 'assets/presentation/actions.js').read_text(), 'STYLE': (HERE / 'assets/presentation/report.css').read_text().replace('{{ROOT}}', root)}
     values['CONTROLLER'] = controller
     if segment and data.get('overviewNotes'):
         values['HIGHLIGHTS'] += '<div class="noibu-overview-notes" role="note" aria-label="Data notes">' + ''.join('<p><strong>Data note:</strong> ' + escape(note) + '</p>' for note in data['overviewNotes']) + '</div>'
     values['OVERVIEWCONTEXT'] = '<p class="noibu-overview-context">' + escape(data['overviewContext']) + '</p>' if data.get('overviewContext') else ''
     if outlined:
         values['TITLE'] = 'Overview'
-    if test_notes.get('route') == 'requested':
+    if test_route == 'requested':
         values['TITLE'] = 'A/B test'
     fragment = re.sub(r'\{\{([A-Z]+)\}\}', lambda match: values[match.group(1)], template)
     fragment = fragment.replace('class="noibu-board"', f'class="noibu-board" data-noibu-workflow="{data["workflow"]}"', 1)

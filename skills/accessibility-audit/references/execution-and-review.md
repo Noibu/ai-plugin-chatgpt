@@ -24,7 +24,7 @@ Resume the existing selected URL list and traffic window; do not rerun Noibu que
 
 ## Readiness and approved execution probe
 
-Use serial operations on the selected tab; do not overlap navigation, readiness checks and CDP commands. Prefer a dedicated audit tab; if Browser Use has left navigation/response handling pending, use the same browser's normally loaded authorized tab or ask the user to finish opening it. Do not close a user tab or reuse a tab containing unsaved work.
+Use serial operations on the selected tab; do not overlap navigation, readiness checks and CDP commands. Opening the page and the first script request are separate commands, each waited for, under [the approval rules](../../querying-noibu-data/references/chatgpt-runtime.md): a site approval and a developer-tools approval open at the same time cancel each other and end the turn. Prefer a dedicated audit tab; if Browser Use has left navigation/response handling pending, use the same browser's normally loaded authorized tab or ask the user to finish opening it. Do not close a user tab or reuse a tab containing unsaved work.
 
 1. Read the actual browser/tab capability documentation, including `cdp` only if advertised. Never invent a capability or use a separate raw CDP connection.
 2. Verify the intended final URL and rendered state using supported normal browser operations. If the documented API exposes it, call `tab.playwright.waitForLoadState({state: "load"})` before the execution probe. A load event is not proof that lazy images, recommendations or all interaction states are ready; inspect those states separately for scan coverage. Do not accept cookies, authenticate, dismiss security warnings or alter carts merely to make the test pass.

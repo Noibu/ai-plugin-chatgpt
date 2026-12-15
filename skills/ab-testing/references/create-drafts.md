@@ -2,7 +2,7 @@
 
 A test is created only because the person asked: a **Create A/B test in Noibu** click on the board, or the same request typed ("create test 2", "create the quick add test"). A find run creates nothing. What gets created is a DRAFT: it serves no traffic and stays fully editable. Starting it is a separate request, after the variation code is live.
 
-What the run owns is a correct `createInput` per test in `page.json`, matching its `setup` block. The board shows the metric, targeting and variations from `createInput`, so what the person reads is what the call sends.
+What the run owns is a correct `createInput` per test in `page.json`, matching its `setup` block. The board's card shows the test's number, what to change and why. The metric, targeting and variations the call sends are in `createInput`: quote them from there when the person asks what a test measures or who sees it.
 
 ## Mapping a setup block to `createInput`
 
@@ -37,22 +37,24 @@ The control is always the current experience: `isControl: true` goes on "Origina
 
 A click is the person's decision on a test they read. Act on it without re-asking, re-ranking or re-validating the idea. The checks below are about creating the right object once.
 
-1. **Find the test.** Load this conversation's `candidates.json`. Match the action's report id, domain id, rank and title; a typed request matches by title (exact, then case-insensitive), then rank. Recompute the SHA-256 of that test's `createInput` (sorted keys, compact separators, UTF-8) and compare it with the hash the button carried. If the file is missing or anything differs, say the board is out of date and offer to run the finder again. Never rebuild the arguments from memory.
+1. **Find the test.** Load this conversation's `candidates.json`. Match the action's report id, domain id, rank and title; a typed request matches by title (exact, then case-insensitive), then rank. Recompute the SHA-256 of that test's `createInput` (sorted keys, compact separators, UTF-8) and compare it with the hash the button carried. If the file is missing or anything differs, say the board is out of date and offer to run the finder again. One difference is expected: the board is not shown again after a prototype is confirmed, so a click on it then carries the hash from before the confirm. When the report id, rank and title match and that test has a confirmed design in `page.json`, create from the current file, which carries the design the person confirmed. Never rebuild the arguments from memory.
 2. **Validate.** Run `scripts/validate_candidates.py candidates.json`. Check every metric code in `createInput` against the create tool's current schema. A code the schema no longer accepts is a reason to stop and say which, never to substitute.
 3. **Check the roster.** Read `noibu_list_ab_tests` for the domain. A test with this title that is RUNNING, PAUSED or STOPPED: stop and say so in one line. A DRAFT with this title: it already exists, so use its id and key and create nothing.
 4. **Create.** Call `noibu_create_ab_test` with `createInput` exactly as the file has it, plus the resolved `domainId` and the call metadata (`skillStep: "create-test"`). Never call the update or lifecycle tools as part of this.
 5. **After a timeout or an unclear result,** read the roster again before retrying. A duplicate draft is possible; never create a second one to obtain a link.
-6. **Record it.** Write the returned numeric id and flag key into that test's `draftId` and `flagKey` in `page.json`, run `build_page.py` again, rebuild the board and show it inline in the reply. The test now shows **Automate the implementation** and **Open draft in Noibu** in place of its buttons, and the other tests keep their buttons with unchanged hashes.
-7. **Reply** with the rebuilt board and one short line: the test is a draft in Noibu, with its link, and its variation code must be live before it is started. The link follows [console links](../../querying-noibu-data/references/console-urls.md): a canonical URL the tool returned, else the documented route from the domain UUID and the numeric id. When only a key came back, look that key up in the roster. Never build a link from a rank or a title.
+6. **Record it.** Write the returned numeric id and flag key into that test's `draftId` and `flagKey` in `page.json` and run `build_page.py` again. Don't build or show the board again: it was shown once, and the reply below takes its place.
+7. **Reply with the test's summary and the question of what to automate.** Go into [the build](build/README.md) with this test as the pick, as an **Automate the implementation** click does. Its environment check runs silently, then [run modes](build/run-modes.md) gives the summary table, whose "A/B test in Noibu" row links the new draft, and the question, worded for a draft that was just created. Write nothing of your own before the summary. The link follows [console links](../../querying-noibu-data/references/console-urls.md): a canonical URL the tool returned, else the documented route from the domain UUID and the numeric id. When only a key came back, look that key up in the roster. Never build a link from a rank or a title.
+   - When the environment check stops the build (the test can't ship on this platform, checkout on another domain, no source connected), send the summary first so the draft and its link are seen, then that stop's message in place of the question.
+   - When the person answers that they want nothing automated, [run modes](build/run-modes.md) has the one line to end on. It carries the reminder that the variation code must be live before the test is started.
 
-If the create call fails, say what failed in one line and leave the board as it was. A second Create on a test that is already a draft gives its link again and creates nothing.
+If the create call fails, say what failed in one line and show nothing else. A second Create on a test that is already a draft gives its link again in one line and creates nothing.
 
 Why the reminder matters: shoppers assigned to a variation whose code is not live see the control while being counted against the variation, and that data can't be repaired.
 
 ## A test that has a prototype
 
-- **Create typed while a prototype is open** ("create the test in Noibu", "make it a draft") follows the steps above for that test. The reply is the rebuilt board and the one line. The prototype stays open and keeps its state.
-- **A confirmed design can change what Create sends.** Confirming a prototype may rename variation B, and that changes `createInput` and so the hash the board's buttons carry. The confirm step rebuilds `page.json`; always create from the rebuilt `candidates.json`. A click on a board made before the confirm no longer matches: say the design changed since that board, show the rebuilt board, and wait for a click on it.
+- **Create typed while a prototype is open** ("create the test in Noibu", "make it a draft") follows the steps above for that test, and ends on the same summary and question. The prototype stays open and keeps its state; picking an option confirms the design as it stands, as any build request does.
+- **A confirmed design can change what Create sends.** Confirming a prototype may rename variation B, and that changes `createInput` and so the hash the board's buttons carry. The confirm step rebuilds `page.json`; always create from the rebuilt `candidates.json`. A click on the board, which is from before the confirm, is handled as step 1 says.
 - **A draft that already exists** is never edited to match a later design. Say that the draft's variation is still named as it was created, and that renaming it is a separate request.
 - Creating a draft never rebuilds or changes a prototype, and building a prototype never creates a draft.
 

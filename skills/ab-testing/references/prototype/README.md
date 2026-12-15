@@ -30,7 +30,7 @@ Scripts, all run as `python3 -B scripts/prototype/<name>` on the prototype's fol
 | A typed request naming a draft ("preview draft 891"): one in `drafts`, or a ranked test since created | That entry of `drafts`, or the test with that `draftId` |
 | "Create a specific A/B test", once the narrow pass has written its test | `page.json` `tests[0]`, `origin: "user"` |
 
-For a board action, load this conversation's `candidates.json` and match the action's report id, rank, title and hash, as a Create request does. If they don't match, say the board is out of date, rebuild and show it, and wait. A test from another conversation is never previewed: offer a fresh run.
+For a board action, load this conversation's `candidates.json` and match the action's report id, rank, title and hash, as a Create request does. If they don't match, say the board is out of date and offer a fresh run. A hash that differs only because this test's design was confirmed since the board was shown is expected: reopen its prototype. A test from another conversation is never previewed: offer a fresh run.
 
 A request for a test whose prototype already exists in this conversation reopens it: give its latest file again with the first reply's line, and build nothing.
 
@@ -117,10 +117,10 @@ Nothing on the page is a button. The person types.
 
 | Typed | Does |
 | --- | --- |
-| "I'm happy with this design", "looks good", "that's the one", "I'm done" | Confirm (below) |
+| "I'm happy with this design", "looks good", "that's the one", "I'm done" | Confirm (below), then the test's summary and the question of what to automate |
 | "share it with my team", "send it to my team" | [Deliver](deliver.md), "Share it with my team" |
 | "send me the file" | [Deliver](deliver.md), "Send me the file" |
-| "create the test in Noibu", "make it a draft" (only without a draft) | [Draft creation](../create-drafts.md) for this test. The prototype stays open |
+| "create the test in Noibu", "make it a draft" (only without a draft) | [Draft creation](../create-drafts.md) for this test. It ends on the test's summary and the question of what to automate. The prototype stays open |
 | "build it", "implement it", "write the code", or a click on **Automate the implementation** for this test | Confirm the design as it stands (below), then [the build](../build/README.md). Its question reads "Design confirmed. What would you like to automate?" |
 | After a confirm: "keep editing", or a design edit | `state` back to `editing`. For "keep editing" reply exactly "Tell me what to change."; an edit goes straight to the edit engine |
 
@@ -139,8 +139,8 @@ It writes `spec-final.json`, sets `state` to `confirmed`, and writes `page-updat
 
 Run `build_page.py page.json` so `candidates.json` carries the design. Don't rebuild the prototype or send a new file: confirming changes nothing the page shows. The one exception is a confirm that changed the title, hypothesis, metric or targeting, which gets one rebuild and a new file so the page's setup matches.
 
-Then, unless the confirm came from a build request, reply in one or two lines: the design is saved with the test, and what the person can do next. Show the rebuilt board so its buttons carry the confirmed design. Without a draft, the next steps are creating the test in Noibu, or saying "build it" to have the variation written from this design. With a draft, say the draft in Noibu is unchanged (if the variation's name changed, renaming it there is a separate request), and that **Automate the implementation** builds it. A confirm alone never starts a build.
+**Then the summary and the question.** Go into [the build](../build/README.md) with this test, and its draft when one exists, as the pick, as an **Automate the implementation** click does. Its environment check runs silently, then [run modes](../build/run-modes.md) gives the test's summary table, with its Design row, and the question, worded "Design confirmed. What would you like to automate?". Write nothing of your own before the summary: no sentence saying the design is confirmed, no version, no link. Never show the board, here or after any other step of a prototype. Sharing, creating the draft alone and more editing are never options of that question; the person types them. Nothing is created or written until the question is answered.
 
 ## Coming back to it
 
-A prototype in `editing` or `confirmed` is work in progress. When the conversation continues after a break or a summary, read `state.json`, `prototype-spec.json` and this file before answering, name it as "the prototype of <title>", and carry on: the first reply's line again for `editing`, the confirm reply for `confirmed`. "Start over" keeps the prototype's files but begins the skill from its first question.
+A prototype in `editing` or `confirmed` is work in progress. When the conversation continues after a break or a summary, read `state.json`, `prototype-spec.json` and this file before answering, name it as "the prototype of <title>", and carry on: the first reply's line again for `editing`, the summary and the question again for `confirmed`. "Start over" keeps the prototype's files but begins the skill from its first question.

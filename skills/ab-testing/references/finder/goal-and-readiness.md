@@ -2,7 +2,7 @@
 
 Read this when a find run starts. [Phases](phases.md) covers everything after readiness.
 
-Questions here follow the shared pick-one convention: ask with the session's native user-question tool when one is exposed, and then write neither the question nor its options in chat. Only when there is no such tool, list the same options in chat. Then wait. Never pick for the person. Question text and option labels in this file are fixed wording.
+Questions here follow the shared pick-one convention: ask by calling the session's native user-question tool when one is exposed, and then write neither the question nor its options in chat. Only when there is no such tool, or its call fails, write the question and every option with its description in chat. The question's text alone is never sent. Then wait as [runtime](../../../querying-noibu-data/references/chatgpt-runtime.md) says under "Questions": a native prompt closes when the turn ends, so the turn stays open until the answer arrives. Never pick for the person. Question text and option labels in this file are fixed wording.
 
 ## The metric catalogue (read from Noibu every run)
 

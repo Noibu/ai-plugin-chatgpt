@@ -9,13 +9,13 @@ The discovery, probe and failure rules are the ones in [the accessibility audit'
 ## 1. Check
 
 1. Discover the session's browser from the tools the session lists and their own documentation. That is reading, not running a command. Don't guess a method, and don't translate a tool name from another product.
-2. Tell the person in one line that ChatGPT may ask them to approve opening <domain>, and follow the approval rules in [the runtime reference](../../querying-noibu-data/references/chatgpt-runtime.md): one browser request at a time, each one waited for.
-3. Open the store's homepage and run that reference's minimal read-only probe through the documented, approved way to run a script. A resolved call is not a success: read the returned URL and ready state.
+2. Tell the person in one line that ChatGPT may ask them to approve opening <domain>, then open the store's homepage in a command that does nothing else. Wait for its result and confirm the tab is on <domain>.
+3. Only then, tell the person in one line that ChatGPT may now ask for Developer Tools access on <domain>, and run that reference's minimal read-only probe as a second command, through the documented, approved way to run a script. A resolved call is not a success: read the returned URL and ready state. Opening the page and the probe never share a command: each raises its own approval, and two approvals open together cancel each other and end the turn. The approval rules are in [the runtime reference](../../querying-noibu-data/references/chatgpt-runtime.md).
 4. **It works:** script access is on. Say nothing about it and carry on at the scripted level.
 5. **An approval request that is "no longer active"** is not a no. Make the same request again, once. If it fails again, treat script access as not available for this conversation, don't show the prompt below, and carry on at the viewed level: the person already approved what they were shown, and asking them to change settings on top of a failed approval only confuses.
 6. **It doesn't** (no such capability, a read-only evaluator only, the approval was declined, or the call fails): ask once, as below. A read-only evaluator is not script access: every script here clicks or changes the page.
 
-The check is at most two browser requests: open the page, run the probe. Check once per conversation and reuse the result. A scheduled or unattended run never asks: it uses what its runtime has and says which level it reached.
+The check is two browser commands, sent one after the other: open the page, then run the probe. Never one command that does both. Check once per conversation and reuse the result. A scheduled or unattended run never asks: it uses what its runtime has and says which level it reached.
 
 ## 2. Ask, once
 
@@ -56,7 +56,7 @@ Where it goes:
 
 | Step | Where the line goes |
 | --- | --- |
-| The finder | One entry in `caveats`, so it shows in the board's notes |
+| The finder | One entry in `caveats`, and one line in the reply after the closing text: the board shows no notes |
 | A prototype | In the first reply, after the sentence saying what the page was built from |
 | The build's QA | In the hand-off, beside the verdict that nothing was checked |
 

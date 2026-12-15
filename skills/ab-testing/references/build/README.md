@@ -1,10 +1,10 @@
 # The build ("Automate the implementation")
 
-Read this when a build is asked for: an **Automate the implementation** click on a drafted test, a typed "implement test 2", "build the free shipping draft" or "take draft 987 live", or a prototype design that was just confirmed.
+Read this when a build is asked for: an **Automate the implementation** click on a drafted test, a typed "implement test 2", "build the free shipping draft" or "take draft 987 live", a prototype design that was just confirmed, or a draft that was just created from the board ([draft creation](../create-drafts.md)). The last two come here for the test's summary and the question; nothing is built unless the person then picks an option.
 
 The build takes one test from an idea to as far as the person asks: the variation code shown in the chat, a pull request, a preview on an unpublished Shopify theme, or all the way to a started test. It always asks how far to go, and it stops there.
 
-Questions here follow the shared pick-one convention: ask with the session's native user-question tool when one is exposed, and then write neither the question nor its options in chat. Only when there is no such tool, list the same options in chat. Then wait. Never pick for the person. Lines marked "as written" are fixed wording.
+Questions here follow the shared pick-one convention: ask by calling the session's native user-question tool when one is exposed, and then write neither the question nor its options in chat. Only when there is no such tool, or its call fails, write the question and every option with its description in chat. The question's text alone is never sent. Then wait as [runtime](../../../querying-noibu-data/references/chatgpt-runtime.md) says under "Questions": a native prompt closes when the turn ends, so the turn stays open until the answer arrives. Never pick for the person. Lines marked "as written" are fixed wording.
 
 ## What holds in every build
 

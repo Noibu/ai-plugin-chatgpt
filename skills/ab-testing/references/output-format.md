@@ -32,14 +32,14 @@ Top level:
 | `catalogue` | This run's metric catalogue: `{source: "schema" or "fallback", success: [codes], secondary: [codes], maxSecondary, pageScoped: [codes]}` |
 | `dataLine` | "Noibu, <window> (<N> days, about <sessions> sessions, <mobile share>)", plus one clause when it applies: the market the tests are written for, "checkout is tracked on <sibling domain>", or the split-checkout clause |
 | `captureLine` | How the live site was checked: "Live-site check <date>, read by script at desktop size, <country> storefront (<currency>)", "..., viewed in a browser at desktop size, ...", or "Live site not checked: no browser in this session" |
-| `caveats` | Short notes, one line each, only when they apply (list below). The board shows every one under "Notes" |
+| `caveats` | Short notes, one line each, only when they apply (list below). Kept in `candidates.json` as the run's record and used to answer the person's questions. The board does not show them |
 | `createAvailable` | `false` when the session has no `noibu_create_ab_test` tool, so the board shows no Create button. Omit otherwise |
 | `buildAvailable` | `false` only when a build could never run here (a scheduled or unattended run), so a drafted test shows no Automate the implementation button. Omit otherwise |
 | `previewAvailable` | `false` only when the session cannot run the skill's scripts or write files, so no prototype could be built and the board shows no Preview test button. Omit otherwise |
 | `timezone` | Optional IANA timezone, used to pre-fill the schedule form |
 | `tests` | The ranked tests, 3 to 6 (2 if only 2 survived; exactly 1 on the narrow pass) |
 | `drafts` | The domain's DRAFT tests that fit the goal: `[{draftId, flagKey, title, what, why, successMetric, surface, matchedCandidate}]`, plus `design` once a draft's prototype has been confirmed. `why` only when a candidate matched |
-| `outsideGoal` | At most 2 one-line candidates that survived validation but act on another metric; omit for "All goals" |
+| `outsideGoal` | At most 2 one-line candidates that survived validation but act on another metric; omit for "All goals". Kept in `candidates.json`; the board does not show them |
 | `run` | Not shown; carried into `candidates.json`. See below |
 
 `caveats` lines, each only when it applies: how the site was read, or that it wasn't; that the site was viewed and not read by script; with no browser in an attended run, the desktop-app line from [script access](script-access.md), as written; that one item was added to the cart and the cart was restored (or what could not be restored); the goal defaulted to "All goals" or was switched; thin traffic and the widened window; several markets, tests written for the top one; a localized storefront most traffic doesn't see; the page was read on an unpublished preview theme; cart or checkout events not instrumented; the payment step not fully tracked; the blank-country exclusion; a third-party testing tool on the page; the mobile layout was not looked at; no business context saved; the metric list could not be confirmed. Nothing about how many candidates were removed: those go in `run.killed`.

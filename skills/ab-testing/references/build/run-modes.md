@@ -1,6 +1,6 @@
 # What to automate: the summary, the question and the next steps
 
-Read this when a build's environment check is done, and again whenever a shorter option finishes.
+Read this when a build's environment check is done, and again whenever a shorter option finishes. A build is entered by an **Automate the implementation** click, a typed build request, a prototype design that was just confirmed, or a draft that was just created from the board: all four get the summary and the question, and none of them shows the board again.
 
 **Every build asks what to automate.** The test summary, then the question, whichever way the build was asked for. No request is read as the end-to-end run by default. The question is skipped only when a typed request already names an option by one of the phrases in "Reading the answer".
 
@@ -53,7 +53,7 @@ The header row is the test itself: the first cell empty, the title in the second
 
 ## The question
 
-Asked right after the summary, with nothing between them. Question text, as written: "What would you like to automate?" When a prototype design was confirmed on the way into this build: "Design confirmed. What would you like to automate?"
+Asked right after the summary, with nothing between them. Question text, as written: "What would you like to automate?" When a prototype design was confirmed on the way into this build: "Design confirmed. What would you like to automate?" When the draft was just created by a Create request: "Draft created. What would you like to automate?"
 
 Options, in this order, labels and descriptions as written:
 
@@ -78,6 +78,8 @@ Match a label, a next-step row, or a paraphrase:
 - "just show me the code", "show me the code", "just the diff" → `preview`
 
 "Build it", "implement test 2", "take it live" and a click on **Automate the implementation** name no option: they get the question.
+
+"Not now", "nothing", "that's all", or a question the person closes: build nothing. Reply in one line with what exists (the confirmed design, the draft and its link), that a draft's variation code must be live before the test is started, and that "implement <title>" picks it up later.
 
 A reply that changes the test ("make it the whole card, not just the button") is an edit: apply it to `page.json`, rebuild, say which fields changed, and show the summary and the question again. A reply that names another test starts over with that test. After a prototype confirm, a design edit or "keep editing" goes back to [the prototype](../prototype/README.md).
 

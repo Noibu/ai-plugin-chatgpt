@@ -8,7 +8,7 @@ description: Find A/B tests for a Noibu-monitored store from its data and live s
 This skill replaces `ab-test-opportunity-finder`. A request, scheduled task or board action that names that skill is handled here.
 
 - Read [shared query guidance](../querying-noibu-data/SKILL.md) and [runtime/actions](../querying-noibu-data/references/chatgpt-runtime.md). Use skill `ab-testing` in call metadata.
-- Question text, option labels and sentences marked "as written" in this skill's files are fixed wording. Ask a pick-one question one way only: with the session's native user-question tool when one is exposed, writing neither the question nor its options in chat. Only when there is no such tool, list the options in chat. Then wait. Never pick for the person, and start nothing while a question is open ([runtime](../querying-noibu-data/references/chatgpt-runtime.md), "Questions").
+- Question text, option labels and sentences marked "as written" in this skill's files are fixed wording. Ask a pick-one question as [runtime](../querying-noibu-data/references/chatgpt-runtime.md) says under "Questions": by calling the session's native question tool when there is one, with nothing about it in chat, and keeping the turn open until the answer arrives; otherwise as the question and every option with its description in chat. Never the question's text alone. Never pick for the person, and start nothing while a question is open.
 
 ## Start
 
@@ -39,9 +39,12 @@ This skill replaces `ab-test-opportunity-finder`. A request, scheduled task or b
 
 ## After the board
 
-- **Preview test** (a click, or typed: "preview test 2", "show me a prototype", "can I see it working first"): [the prototype](references/prototype/README.md). It builds a working copy of the page with the variation on it as an HTML file to open, and the person then changes the design by typing. A draft in Noibu is previewed the same way, by naming it.
-- **Create A/B test in Noibu** (a click or the same request typed): [draft creation](references/create-drafts.md). It creates one draft, records it, and rebuilds the board.
+The board is shown once, when a find run ends, and never again: a created draft and a confirmed design end on that test's summary table and the question of what to automate ([run modes](references/build/run-modes.md)).
+
+- **Preview test** (a click, or typed: "preview test 2", "show me a prototype", "can I see it working first"): [the prototype](references/prototype/README.md). It builds a working copy of the page with the variation on it as an HTML file to open, which the person changes by typing. A draft in Noibu is previewed the same way, by naming it.
+- **Create A/B test in Noibu** (a click or the same request typed): [draft creation](references/create-drafts.md).
 - **Automate the implementation** (a click on a drafted test, or typed: "implement test 2", "build the free shipping draft", "take draft 987 live"): [the build](references/build/README.md). It asks what to automate before doing anything, then does only that. "Start the test" goes to its [hand-off and start](references/build/handoff-and-start.md).
+- **A question about a test** ("what does test 2 measure?"): a few lines from that test in `candidates.json`.
 - **"Show the drafts":** the drafts table, as [draft creation](references/create-drafts.md) describes.
 - **Save, download or schedule:** [presentation actions](../querying-noibu-data/references/presentation-actions.md) and [connected delivery](../querying-noibu-data/references/scheduling-delivery.md). A schedule keeps the goal and the targeting rules.
 - This conversation's `candidates.json` and the domain's drafts in Noibu are the only sources of tests. Don't load tests from an earlier conversation: they were ranked against data and a site that have since moved on. Offer a fresh run instead.

@@ -383,6 +383,12 @@ def main(argv):
         no_tests = '' if has_tests else no_tests_text(page)
     except (ValueError, TypeError, KeyError) as error:
         sys.exit(f'Invalid page.json: {error}\nNothing was written.')
+    # The same report built before: this run records a draft, a confirmed design or an edit, and the board is not shown twice.
+    try:
+        earlier = json.loads((folder / 'candidates.json').read_text())
+        rebuilt = isinstance(earlier, dict) and earlier.get('reportId') == candidates['reportId'] and bool(earlier.get('tests'))
+    except (OSError, ValueError):
+        rebuilt = False
     wrote = []
     # A file from an earlier build that this page no longer has must not be left to be sent.
     for name, content in [('candidates.json', json.dumps(candidates, indent=2, ensure_ascii=False) + '\n'),
@@ -397,6 +403,14 @@ def main(argv):
     for note in warnings:
         print('Note: ' + note)
     print('wrote ' + ', '.join(wrote) + '; no Noibu objects were created')
+    if has_tests and page.get('route') == 'requested':
+        print('a requested test gets no board: its prototype comes next, and a confirmed design or a created draft ends on the '
+              'test\'s summary table and the question of what to automate. Only if a prototype cannot be built here:')
+    elif has_tests and rebuilt:
+        print('this replaces an earlier build of the same report. The board is shown once, when the tests are first found. '
+              'If it is already in this conversation, do not build or show it again: carry on with the step that changed '
+              'page.json. A created draft or a confirmed design ends on that test\'s summary table and the question of what to automate.')
+        print('only if the board was never shown in this conversation:')
     if has_tests:
         print('next, build the board, writing it where this session shows inline visualizations from (often not this folder):')
         print('python3 ' + str(SHARED / 'build_presentation.py') + ' ' + str(folder / 'report.json')
