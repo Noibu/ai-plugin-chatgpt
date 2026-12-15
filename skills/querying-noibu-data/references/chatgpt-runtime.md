@@ -18,13 +18,39 @@ Every Site save/resume starts with [the permission preflight](site-permissions.m
 
 Use file creation/export tools available in the user's ChatGPT session when a download is requested. Write only to the task's supported artifact/output location. Include domain, window, generation time, methodology, currency, and limitations; reuse prior evidence unless refresh was requested. Never save customer data into the installed skill directory. A generated standalone HTML report is static and contains no credentials or direct MCP calls. PDF creation is optional and requires the actual available document/PDF tools; render and inspect if those tools allow it. If a format is unsupported, deliver the report inline or in an available format and say which was produced.
 
+## Questions
+
+A pick-one question is asked one way, never two.
+
+- When the session exposes a native user-question tool, ask by calling it, with the question and every option. The call is the question. Put nothing about it in the chat message: not the question, not its options, not a "reply with" line. Text a skill says to send before a question (a summary, an explanation) still goes in chat; the question itself does not.
+- **A native question stays open only while the turn is still running.** The tool may return at once, with an acknowledgement and no answer; the answer then arrives later in the same turn, as new input. Until it does, send no final message and don't end the turn: wait with the session's own waiting tool, again and again, in steps as long as it allows. A final message closes the prompt, so it vanishes and the person's click goes nowhere. The tool returning, time passing and an empty result are not answers.
+- If about five minutes pass with no answer, or the session has no way to wait inside a turn, end the turn with the question and its options in chat, in the chat form below, so the person can answer by typing. That is still one copy: ending the turn closed the prompt.
+- Whether a question tool exists varies by surface and mode, as the browser does. Look at this session's own tools before the first question, and never assume one from another conversation or from a skill mentioning it.
+- When the session has no such tool, or the call fails or is refused in this mode, ask in chat in the same turn: the question, then every option on its own line with its description. Then stop and wait.
+- **Never send the question's text alone.** A question with no prompt to click and no options to read can't be answered, and it looks broken. A turn ends on a question in one way only: the question and its options in the message. Writing the question as a sentence is not calling the tool, and writing it after calling the tool closes the prompt.
+- Why: two copies let the person answer one while the other stays open, and ChatGPT then reports the open one as "no longer active", which reads as a failure.
+- Ask one question at a time, and start no browser step or write while a question is waiting for its answer.
+- If the host reports a request as no longer active after the person has answered, the answer stands. Continue from it, and don't pass the host's message on as the reply.
+
 ## Browser
 
 Detect the browser capabilities in the current session; read their documentation and any matching available browser skill before acting. Use ChatGPT's supported browser-control API, never Claude browser tool names. A local Chrome session needs ChatGPT desktop and its extension, but can run in ChatGPT Work without selecting Codex. The built-in desktop browser uses a separate profile. The cloud browser does not inherit local cookies/tabs/extensions; availability and sign-in vary by plan/workspace.
 
 Use actual rendered evidence, page text, and screenshots through supported APIs. Read-only evaluation must remain read-only. Arbitrary JS injection, axe-core execution, DOM/CSS mutation, device emulation, or CDP access must be explicitly supported and authorized; do not infer those capabilities from ordinary click/screenshot support, and do not bypass unavailable operations through hidden APIs or a separate automation channel. Web search/page fetching is suitable for public policy text but does not prove rendered control placement or execute an accessibility scan.
 
+**Approvals.** ChatGPT asks the person before a browser step, and it asks separately for two things on the same site: opening the site, and running scripts on it (full developer-tools access, asked for site by site). Each is its own prompt. When two prompts are open together, answering one cancels the other, ChatGPT reports "That approval request is no longer active", and the turn ends there with the work unfinished.
+
+- One approval per browser command. The command that first opens a site does only that: no script, no developer-tools request, no second site, nothing else in the same code. Wait for its result and read back the tab's address before anything else.
+- The first script request on a site is likewise a command of its own, sent only after the page is open and its address confirmed.
+- Never send browser requests in parallel, and never send another while an approval is pending.
+- Say what is about to be asked, in one line, before each of the two: "ChatGPT may ask you to approve opening <domain>." and, before the first script request, "ChatGPT may now ask for Developer Tools access on <domain>."
+- A host reply that an approval request is no longer active, expired or was replaced is not a denial, and it is not an answer to give the person. Make that one request again, once, as a command of its own, and wait. If it fails again, continue on the path that needs no browser and say what was not checked.
+- Never end a turn on the host's approval message alone. The person asked for a result, and every browser step has a path that finishes without it.
+- A decline by the person is final for that step. Never ask again in another form.
+
 Live cart walkthroughs require the user's request to cover them. Use a dedicated test session when possible. Record cart contents first, add at most one agreed/in-stock item, and remove only the item added by this workflow. Never clear a pre-existing cart. Confirm restoration, or explicitly report what could not be restored. Do not fill personal/payment information or place orders.
+
+One exception: an attended `ab-testing` finder run with a cart or checkout goal makes its one-item cart round trip without a separate request, under the snapshot-and-restore rules in [its site read](../../ab-testing/references/finder/site-read.md). The add-to-cart check in an `ab-testing` build's [QA](../../ab-testing/references/build/qa.md) is covered the same way, by the person picking an option that checks the preview. Every other sentence above still applies to both, and a scheduled or unattended run never touches the cart.
 
 Before/after previews must use the same viewport/scroll position and observed site facts. Mutations stay within a temporary preview context and are reset/reloaded afterward. Without a browser or supported mutation/capture/export, complete the report without visual previews and explain why they were omitted; never present a fabricated screenshot or stock mockup as a live storefront capture. Browser accessibility scans similarly require approved axe execution; no hosted backend-reader dependency or automatic remote job fallback is part of that workflow.
 

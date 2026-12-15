@@ -155,3 +155,7 @@
   #{{ROOT}} .noibu-count-track { display:none; }
   #{{ROOT}}[data-noibu-workflow="segment-analysis"] .noibu-kpis { grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); }
 }
+#{{ROOT}} .noibu-plain-heading { margin:0; padding-inline:.25rem; font-size:1em; font-weight:500; letter-spacing:.07em; text-transform:uppercase; }
+#{{ROOT}} .noibu-notes { margin:1.25rem .25rem; font-size:.85em; color:var(--noibu-secondary); }
+#{{ROOT}} .noibu-experiment h3 { margin:.3rem 0 .6rem; }
+#{{ROOT}} .noibu-experiment .noibu-finding-heading { margin-bottom:.9rem; }
