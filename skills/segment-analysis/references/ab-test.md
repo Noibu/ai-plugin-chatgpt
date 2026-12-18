@@ -1,6 +1,6 @@
 # Recommending an A/B test
 
-Read this once an answer will carry an A/B test action ([the skill](../SKILL.md), "Follow-ups", decides when it does), and again when the person accepts the offer.
+Read this once an answer will carry an A/B test action ([the skill](../SKILL.md), "Follow-ups", decides when it does), and again when the person accepts the offer or asks for tests for the finding.
 
 The answer itself does not change: the cause, the evidence behind it, the recommended actions. This file says how the test action and its offer line are written, and what the A/B test run is given to work from.
 
@@ -11,6 +11,7 @@ This skill says which shoppers, which page and what to improve. The change to te
 - An answer carries one test action: several causes on the same page for the same segment go into the one brief.
 - Whether the segment has enough visits for a test to reach a result is the A/B test run's check.
 - A test can be aimed at a device type, a country, or a UTM source, medium or campaign. A segment that is one of those is the test's audience. A segment that isn't (a browser, an in-app browser, an operating system) can't be: the audience is the device type or campaign it sits in, and the Problem line says where inside it the gap shows.
+- A fault the answer suspects and hasn't checked (a button that may not respond in one browser) goes in the Problem line, marked unverified, so the A/B test run checks it on the live page. Fix first is only for an error or performance problem the answer found.
 
 ## The brief
 

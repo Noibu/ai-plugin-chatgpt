@@ -20,7 +20,7 @@ This skill replaces `ab-test-opportunity-finder`. A request, scheduled task or b
    - "Find A/B test opportunities": "Analyze the last 30 days of data and the live site for ranked test ideas, plus the drafts you already have in Noibu."
    - "Create a specific A/B test": "Describe the change you want to test and I'll build a prototype of it."
    - Skip it for "what should we A/B test", "find test ideas" or "ideas to lift add to cart" (find, passing the goal through), and for a request that describes a change, such as "test a sticky add to cart on mobile" (create a specific test, with the change in hand).
-   - Skip it for a hand-off from another Noibu skill, which opens "Find A/B test opportunities for <domain>, focused on a problem found by …", and for a request to find tests for a finding another Noibu skill reported here ("find A/B tests for this finding"). Both are find, passing the goal and the focus through.
+   - Skip it for a hand-off from another Noibu skill, which opens "Find A/B test opportunities for <domain>, focused on a problem found by …", and for a request to find tests for a finding that product, checkout or segment analysis reported here ("find A/B tests for this finding"). Both are find, passing the goal and the focus through.
 5. A scheduled or unattended run never asks. It finds opportunities for the goal it was set up with, and never builds a prototype.
 
 ## Find A/B test opportunities
@@ -53,7 +53,7 @@ The board is shown once, when a find run ends, and never again: a created draft 
 
 ## Rules
 
-- **A find run is never shortened.** However narrow the request (one finding, one page), it runs all four steps and ends on the board. Tests are never listed in chat instead, and `candidates.json` is never written by hand.
+- **A find run is never shortened.** However narrow the request (one finding, one page), it runs all four steps and ends on the board. Tests are never listed in chat instead, except as [the phases](references/finder/phases.md) say when the board can't be built, and `candidates.json` is never written by hand.
 - **Writes need a request.** A find run changes nothing in Noibu. A draft is created only when the person asks for that test or picks a build option. Nothing pauses or stops a test as part of a run.
 - **A build does only what the chosen option promised.** Code is written only from the store's connected source. The person merges and publishes. Theme files go only to an unpublished preview theme the build made. A test is started only after its code is proven live and the person confirms the start then. A scheduled run never builds.
 - **A prototype is only a page to look at.** It never creates a test, writes to the store, a theme or a repository, or starts anything, and it is built only when a person asks for it in an attended conversation.

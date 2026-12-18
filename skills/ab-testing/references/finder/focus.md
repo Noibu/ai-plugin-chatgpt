@@ -23,7 +23,7 @@ A missing line is skipped. A brief with no Goal line gets the most direct catalo
 
 ## What changes in the run
 
-**Before the data.** No goal question (above). Script access, the opening line and readiness are as written in [goal and readiness](goal-and-readiness.md). When readiness switches the goal (split checkout, events not instrumented), its own rules apply and the focus page stays. When readiness ends the run, the run ends there.
+**Before the data.** No goal question (above). Script access, the opening line and readiness are as written in [goal and readiness](goal-and-readiness.md). When readiness switches the goal (split checkout, events not instrumented), its own rules apply. The focus page stays when the new goal can be measured on it (a product page under a page-view goal). When it can't (the cart or a checkout step on a split-checkout store, where checkout metrics are off), the focus is dropped: finish as an ordinary run for the goal chosen, and add one `caveats` line saying the problem at that page can't be tested on a split-domain store yet. A brief whose domain is itself the checkout host (`checkout.`, `secure.` or `pay.`) is that same case: run against the storefront sibling. When readiness ends the run, the run ends there.
 
 **Batch 1.** Every query in [the battery](../noibu-query-battery.md) as written, plus one when the Page line has a URL: #5's measures on `noibu_get_page_visits`, filtered URL CONTAINS the focus path, grouped by DEVICE_TYPE. It gives the focus page's own visits, add to cart rate and scroll reach per device on this run's window, to set against the template peers #5 lists. If it returns no visits, the page had no traffic in the window: add one `caveats` line saying so and finish as an ordinary run for the goal.
 

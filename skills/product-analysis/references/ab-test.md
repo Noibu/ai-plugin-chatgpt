@@ -1,6 +1,6 @@
 # Recommending an A/B test
 
-Read this once an answer will carry an A/B test action ([the skill](../SKILL.md), "Follow-ups", decides when it does), and again when the person accepts the offer.
+Read this once an answer will carry an A/B test action ([the skill](../SKILL.md), "Follow-ups", decides when it does), and again when the person accepts the offer or asks for tests for the finding.
 
 The answer itself does not change: the cause, the evidence behind it, the recommended actions. This file says how the test action and its offer line are written, and what the A/B test run is given to work from.
 
@@ -10,6 +10,7 @@ This skill says where the problem is and what to improve. The change to test is 
 
 - An answer carries one test action: several causes on the same page go into the one brief.
 - Whether the page has enough visits for a test to reach a result is the A/B test run's check.
+- A fault the answer suspects and hasn't checked (a button that may not respond in one browser) goes in the Problem line, marked unverified, so the A/B test run checks it on the live page. Fix first is only for an error or performance problem the answer found.
 
 ## The brief
 
