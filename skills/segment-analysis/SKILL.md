@@ -36,5 +36,16 @@ Use the packaged [inline presentation](../querying-noibu-data/references/present
 ## Follow-ups
 
 - Investigate retains the selected evidence. Route genuine technical findings to tech-diagnosis and [source access](../querying-noibu-data/references/source-access.md), not ordinary marketing findings.
+- Know where in the funnel the segment falls behind its peers before naming a cause: when the funnel stage breakdown ([queries](references/queries.md), Step 3) hasn't run for this segment, run it.
+- An Investigate answer, and any other answer in the conversation that pins a segment's gap to a page or a step (a "why" question, a drill-down into one campaign, browser or landing page), ends on its recommended actions: each one concrete step and the check that confirms it. A check still to run is one of those actions, not a closing paragraph. Only an offer to do a next step follows them. A full review's board and a scheduled report are not such answers: their cards carry Investigate.
+- **An A/B test as one more recommended action.** Decide this for every such answer before sending it. The actions already written stay, and the test is added beside them, written as [recommending an A/B test](references/ab-test.md) says, when the evidence already holds all of these:
+  - the segment falls behind its peers at a named page or step (the page it lands on, a product page, the cart, the start or the end of checkout)
+  - nothing the answer found accounts for the whole gap at that step (an error that blocks the page for these shoppers, an outage, a market the store can't sell to). An error or slow page that explains only part of it doesn't hold the test back: it becomes the brief's Fix first. Nor does a fault that is only suspected: the action that checks it comes first and the test follows it.
+  - the evidence window is at least 7 days and the segment clears the traffic threshold ([queries](references/queries.md), Step 3)
+  - what to change on that page is still an open question (which part of the page is behind the gap can stay unknown: the A/B test run finds it)
+  - the `ab-testing` skill is among this session's skills
+
+  Otherwise the answer carries no test and doesn't mention one. A finding gets the offer once: a later answer about the same page and problem leaves the test out. A campaign, channel or market action for the same finding sits beside the test: the campaign action changes who arrives, the test changes what they find.
+- **A/B test hand-off.** A "yes" to the action's offer, or any request to find A/B tests for a finding this skill reported (whether or not the answer offered one), is never answered from this skill: no test ideas, no table of tests and no candidates file of its own. Work out the brief and run the A/B testing skill's whole find run, as [the same reference](references/ab-test.md) says ("When the person says yes"). It ends on that skill's board.
 - Site saves use [persistent dashboards](../querying-noibu-data/references/connected-dashboard.md) and [permission preflight](../querying-noibu-data/references/site-permissions.md), including the confirmed weekly-refresh offer.
 - **Schedule Insights** uses [shared connected delivery](../querying-noibu-data/references/scheduling-delivery.md), fresh rolling scope and the confirmed equal-half/other baselines. Daily is not offered here.
