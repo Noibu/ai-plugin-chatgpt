@@ -20,11 +20,13 @@ This skill replaces `ab-test-opportunity-finder`. A request, scheduled task or b
    - "Find A/B test opportunities": "Analyze the last 30 days of data and the live site for ranked test ideas, plus the drafts you already have in Noibu."
    - "Create a specific A/B test": "Describe the change you want to test and I'll build a prototype of it."
    - Skip it for "what should we A/B test", "find test ideas" or "ideas to lift add to cart" (find, passing the goal through), and for a request that describes a change, such as "test a sticky add to cart on mobile" (create a specific test, with the change in hand).
+   - Skip it for a hand-off from another Noibu skill, which opens "Find A/B test opportunities for <domain>, focused on a problem found by …", and for a request to find tests for a finding another Noibu skill reported here ("find A/B tests for this finding"). Both are find, passing the goal and the focus through.
 5. A scheduled or unattended run never asks. It finds opportunities for the goal it was set up with, and never builds a prototype.
 
 ## Find A/B test opportunities
 
 1. Read [goal and readiness](references/finder/goal-and-readiness.md): read the metric list from Noibu, ask the goal question, check for [script access](references/script-access.md) and ask for it once when it's off, say the opening line, and run readiness. Readiness can end the run (no data, or too little traffic) or switch goals (checkout on another domain, events not instrumented).
+   - **A hand-off with a focus** (a page and a diagnosed problem from another Noibu skill): read [the focused run](references/finder/focus.md) too, and run these steps as it changes them: no goal question, the focus page read in place of the top page of its type, and tests that address the problem ranked first.
 2. Read [the phases](references/finder/phases.md), [the query battery](references/noibu-query-battery.md), the goal's file under `references/goals/`, and [the site read](references/finder/site-read.md). Run the two query batches and read the live site at the level the session allows.
 3. Synthesize as the phases describe, checking every survivor against [platform restrictions](references/platform-restrictions.md).
 4. Write `page.json` per [output format](references/output-format.md), using the mapping in [draft creation](references/create-drafts.md). Run `scripts/build_page.py`, build the board with the command it prints, and show it inline in the reply ([presentation](../querying-noibu-data/references/presentation.md)) followed by the line it prints. The board comes only from those two scripts; never write its HTML by hand.
@@ -51,6 +53,7 @@ The board is shown once, when a find run ends, and never again: a created draft 
 
 ## Rules
 
+- **A find run is never shortened.** However narrow the request (one finding, one page), it runs all four steps and ends on the board. Tests are never listed in chat instead, and `candidates.json` is never written by hand.
 - **Writes need a request.** A find run changes nothing in Noibu. A draft is created only when the person asks for that test or picks a build option. Nothing pauses or stops a test as part of a run.
 - **A build does only what the chosen option promised.** Code is written only from the store's connected source. The person merges and publishes. Theme files go only to an unpublished preview theme the build made. A test is started only after its code is proven live and the person confirms the start then. A scheduled run never builds.
 - **A prototype is only a page to look at.** It never creates a test, writes to the store, a theme or a repository, or starts anything, and it is built only when a person asks for it in an attended conversation.

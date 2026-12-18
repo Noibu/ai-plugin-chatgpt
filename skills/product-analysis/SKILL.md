@@ -33,5 +33,15 @@ Use the packaged [inline presentation](../querying-noibu-data/references/present
 ## Follow-ups
 
 - Reuse evidence for Investigate and exports. Route technical causes to tech-diagnosis and [source access](../querying-noibu-data/references/source-access.md); normal analysis does not require source.
+- An Investigate answer, and any other answer in the conversation that pins a gap to one page (a "why" question, a drill-down into one product, device or campaign), ends on its recommended actions: each one concrete step and the check that confirms it. They are always a bulleted list, one bullet per action with its check in the same bullet, never a table or a numbered list. A check still to run is one of those bullets, not a closing paragraph. Only an offer to do a next step follows them.
+- **An A/B test as one more recommended action.** Decide this for every such answer before sending it. The actions already written stay, and the test is added beside them, written as [recommending an A/B test](references/ab-test.md) says, when the evidence already holds all of these:
+  - the answer names something specific on one page as the likely cause (where the add to cart button sits, the page's layout or length, product content, merchandising, trust or shipping information, the path from cart to checkout), with a number that points to it
+  - nothing the answer found accounts for the whole gap: no error or outage on the page, and the product can be bought. A fault that is suspected and not yet checked doesn't hold the test back: the action that checks it comes first and the test follows it.
+  - the evidence window is at least 7 days and the page's views clear the traffic threshold ([queries](references/queries.md), Step 4)
+  - what to change on the page is still an open question
+  - the `ab-testing` skill is among this session's skills
+
+  Otherwise the answer carries no test and doesn't mention one.
+- **A/B test hand-off.** A "yes" to the action's offer, or any request to find A/B tests for a finding this skill reported (whether or not the answer offered one), is never answered from this skill: no test ideas, no table of tests and no candidates file of its own. Work out the brief and run the A/B testing skill's whole find run, as [the same reference](references/ab-test.md) says ("When the person says yes"). It ends on that skill's board.
 - Site saves use [persistent dashboards](../querying-noibu-data/references/connected-dashboard.md) and [permission preflight](../querying-noibu-data/references/site-permissions.md), including the confirmed weekly-refresh offer.
 - **Schedule Insights** uses [shared connected delivery](../querying-noibu-data/references/scheduling-delivery.md) with fresh product scope, rolling windows and comparison rules. Daily is not offered here.
