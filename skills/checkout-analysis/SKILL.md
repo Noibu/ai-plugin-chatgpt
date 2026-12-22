@@ -15,7 +15,7 @@ description: Analyze Noibu checkout performance, funnel drop-off, payment and de
 
 ## Report
 
-Use the packaged [inline presentation](../querying-noibu-data/references/presentation.md); focused answers may remain prose.
+Use the packaged [inline presentation](../querying-noibu-data/references/presentation.md).
 
 - Lead with one or two measured conclusions.
 - Overview: compact population/cart reach, count-scaled cart → checkout → payment → completion funnel, completion/device/value highlights, supported abandonment rows and populated payment/delivery bars.
@@ -25,6 +25,17 @@ Use the packaged [inline presentation](../querying-noibu-data/references/present
 - Each numbered opportunity needs its cohort, current/prior denominators, signed pp/relative delta and `fix` containing **Next check** plus verification. Do not pad findings or treat tiny order movements as major opportunities.
 - Missing slices stay omitted. With healthy completions but missing intermediate events, headline cart-to-completion rather than invented drops. An empty window warrants another date/store choice.
 - Estimates need a formula/baseline and are not guaranteed recovery. Lower discount use alone does not prove coupon failure.
+
+## Finish the report
+
+A full report ends with the interactive report and its buttons in the reply. Text, tables or button names in bold don't count.
+
+1. Read all of [build the report](../querying-noibu-data/references/build-report.md), from its first line to its last. Don't search it.
+2. Write the results to `report.json`, then run `../querying-noibu-data/scripts/build_presentation.py report.json --output noibu-report.html` with `python3`.
+3. Show the file it makes inline in the reply, and check it as that reference says.
+
+- **Not a full report:** one narrow question, a follow-up on a finding, a scheduled delivery.
+- **If a step fails:** use the fallback in that reference and say so in one line.
 
 ## Follow-ups
 

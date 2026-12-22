@@ -124,22 +124,22 @@ def main():
     parser.add_argument('--domain-id')
     args = parser.parse_args()
     try:
-        data = json.loads(args.input.read_text())
-        summary = normalize(data, json.loads(args.annotations.read_text()) if args.annotations else None)
+        data = json.loads(args.input.read_text(encoding='utf-8'))
+        summary = normalize(data, json.loads(args.annotations.read_text(encoding='utf-8')) if args.annotations else None)
         args.output_dir.mkdir(parents=True, exist_ok=True)
-        (args.output_dir / 'accessibility-summary.json').write_text(json.dumps(summary, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
-        (args.output_dir / 'accessibility-evidence.json').write_text(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
-        (args.output_dir / 'accessibility-chat-summary.md').write_text(chat_summary(summary) + '\n')
+        (args.output_dir / 'accessibility-summary.json').write_text(json.dumps(summary, indent=2, ensure_ascii=False, allow_nan=False) + '\n', encoding='utf-8')
+        (args.output_dir / 'accessibility-evidence.json').write_text(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + '\n', encoding='utf-8')
+        (args.output_dir / 'accessibility-chat-summary.md').write_text(chat_summary(summary) + '\n', encoding='utf-8')
         if summary['mode'] == 'axe-import':
             html_report = module('audit_import_html', HERE / 'import_axe_bundle.py').render(summary['importedSummary'])
         else:
             html_report = review.render(review.summarize(data)) if summary['mode'] == 'browser-review' else axe.render(summary)
-        (args.output_dir / 'accessibility-report.html').write_text(html_report)
+        (args.output_dir / 'accessibility-report.html').write_text(html_report, encoding='utf-8')
         if args.board:
             axe.require(args.window_start and args.window_end, 'Action board needs actual measured window-start/window-end, not guessed dates')
             presentation, fragment = board(summary, {'start':args.window_start, 'end':args.window_end, 'label':summary['trafficWindow']}, args.domain_id)
-            (args.output_dir / 'accessibility-board.json').write_text(json.dumps(presentation, indent=2, ensure_ascii=False) + '\n')
-            (args.output_dir / 'accessibility-board.html').write_text(fragment)
+            (args.output_dir / 'accessibility-board.json').write_text(json.dumps(presentation, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+            (args.output_dir / 'accessibility-board.html').write_text(fragment, encoding='utf-8')
         if args.pdf:
             filename = 'accessibility-browser-review.pdf' if summary['mode'] == 'browser-review' else 'accessibility-audit.pdf'
             create_pdf(summary, args.output_dir / filename, args.technical_appendix)

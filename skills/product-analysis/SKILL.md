@@ -22,6 +22,17 @@ Use the packaged [inline presentation](../querying-noibu-data/references/present
 - Put the investigation/verification plan in `fix`, under **Investigation & verification**. Additional real signals retain their IDs/count; do not invent fillers.
 - Keep **Save as Live Site** directly after dashboard content, then opportunities, then separate **Download & schedule** controls. Shared styling supplies light panels and orange measured declines.
 
+## Finish the report
+
+A full report ends with the interactive report and its buttons in the reply. Text, tables or button names in bold don't count.
+
+1. Read all of [build the report](../querying-noibu-data/references/build-report.md), from its first line to its last. Don't search it.
+2. Write the results to `report.json`, then run `../querying-noibu-data/scripts/build_presentation.py report.json --output noibu-report.html` with `python3`.
+3. Show the file it makes inline in the reply, and check it as that reference says.
+
+- **Not a full report:** one narrow question, a follow-up on a finding, a scheduled delivery.
+- **If a step fails:** use the fallback in that reference and say so in one line.
+
 ## Interpretation
 
 - Whole-cart values are not product revenue; distinguish AOV from median value.

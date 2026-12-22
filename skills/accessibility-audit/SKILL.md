@@ -44,6 +44,17 @@ The built-in browser is a separate option without Chrome-extension requirements.
 - Use [inline presentation](../querying-noibu-data/references/presentation.md) for **Auto-draft PR** / **Auto-create tickets**, visibly scoped to actual top finding IDs. [Remediation actions](references/remediation-actions.md) resolve connections/destinations after selection; rendering creates nothing.
 - Investigate/Get fix/source remediation uses [source access](../querying-noibu-data/references/source-access.md): no code-level fix without connected source. Preserve completed audit evidence while connection/ref/ownership verification is pending; vendor/managed components need owner handoff. Scanning/reporting does not require source.
 
+## Finish the report
+
+A full report ends with the interactive report and its buttons in the reply. Text, tables or button names in bold don't count.
+
+1. Read all of [build the report](../querying-noibu-data/references/build-report.md), from its first line to its last. Don't search it.
+2. In place of its steps 1 and 2, run `scripts/build_deliverables.py` with `python3`, `--pdf` and `--board`, as [report format](references/report.md) says.
+3. Attach the PDF, show `accessibility-board.html` inline in the reply, and check it as the first reference says. With no confirmed finding there are no fix or ticket buttons.
+
+- **Not a full report:** one narrow question, a follow-up on a finding, a scheduled delivery.
+- **If a step fails:** use the fallback in that reference and say so in one line.
+
 ## Recurrence
 
 - Follow [connected delivery](../querying-noibu-data/references/scheduling-delivery.md). Confirm audit mode, standard, rendered states and fixed-URL versus traffic-ranked selection rule.

@@ -1,5 +1,7 @@
 # Native ChatGPT presentation and actions
 
+This file is the design: what each report shows and how it looks. Every full report is built and shown by the steps in [build the report](build-report.md).
+
 Use this layer for full reports and explicit visual requests. Focused factual questions can remain brief text. Keep the user's existing analysis scope, measured numbers, and limitations; visuals do not authorize extra scans, writes, or schedules.
 
 ## Select the surface
@@ -32,15 +34,11 @@ All analytics reports keep Save as Live Site in a dedicated bottom-right row aft
 
 ## Build and render
 
-Read [the input contract](presentation-contract.md), then use [the renderer](../scripts/build_presentation.py) with measured data:
-
-```text
-python <packaged-skill>/scripts/build_presentation.py <task-output>/report.json --output <task-visualization>/noibu-report.html
-```
+The steps are in [build the report](build-report.md). This section adds the cases and rules around them.
 
 When Get fix has no verified source, build the connect card instead with `scripts/build_source_connect.py <task-output>/source-connect.json --output <task-visualization>/noibu-connect.html` and render it the same way ([contract](presentation-contract.md#source-connect-card)). For A/B boards add `--candidates <task-output>/candidates.json`; the `ab-testing` candidate validator runs first. For a standalone downloadable snapshot add `--standalone` and put it in the task output directory. Helpers use only the Python standard library. Never save runtime reports in the installed skill directory.
 
-Render the fragment through the target's documented native inline visualization mechanism, not as an HTML code block. In runtimes supporting the visualization content-reference format, use `visualize{"path":"<actual absolute generated path>"}` in the final response. If the host prescribes a different mechanism, follow it. Load the available visualization skill and adapt host styling/API details before rendering. A generated file alone does not prove in-chat rendering.
+Render every card and board through the target's documented native inline visualization mechanism, not as an HTML code block. If the host prescribes a different mechanism, follow it. Load the available visualization skill and adapt host styling/API details before rendering. A generated file alone does not prove in-chat rendering.
 
 The packaged [board template](../assets/presentation/board.html) and [action controller](../assets/presentation/actions.js) can be adapted directly if file/script execution is unavailable but native visualization authoring exists. Keep all data escaped and preserve fixed action kinds, evidence identity, and capability detection. Include actual controls, not decorative mock buttons. Do not use arbitrary model-supplied JavaScript or action prompts.
 
@@ -52,7 +50,7 @@ Buttons feature-detect the host's follow-up-message bridge. They send a structur
 
 Schedule report uses [provider-agnostic scheduling and delivery](scheduling-delivery.md): native ChatGPT recurrence plus a connected provider's actual send action per run. Email and Other connected app allow an optional provider/account hint, so users can choose Gmail, Outlook, Teams or another send-capable app without a provider-specific UI release. Slack remains a compatibility shortcut. These labels are not connection-status checks. Resolve actual accounts/recipients and unattended sending capability in the conversation; no test send or automatic permission change is authorized by the form.
 
-If rendering or the bridge is unavailable, finish the useful report as text/tables. The standalone board reveals a copyable action request instead of silently failing. State that copying/submitting a request is required and nothing has been created. Reuse prior query evidence for exports; refresh only when requested or necessary for safe write validation.
+If rendering or the bridge is unavailable, use the fallback in [build the report](build-report.md#when-it-cant-be-shown). The standalone board reveals a copyable action request instead of silently failing. State that copying/submitting a request is required and nothing has been created. Reuse prior query evidence for exports; refresh only when requested or necessary for safe write validation.
 
 ## Handle action requests
 
