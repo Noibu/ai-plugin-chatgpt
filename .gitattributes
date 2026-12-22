@@ -1,6 +1,7 @@
 # Kept out of the release zip, which is a `git archive` of main.
 CLAUDE.md export-ignore
 .gitattributes export-ignore
+tests export-ignore
 # The walkthrough scripts' sources and build script: only the generated files ship.
 skills/ab-testing/scripts/walkthrough/src export-ignore
 skills/ab-testing/scripts/walkthrough/build.py export-ignore

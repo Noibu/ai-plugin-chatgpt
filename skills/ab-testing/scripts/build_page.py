@@ -43,7 +43,7 @@ def _shared_layer_problem():
     if not renderer.is_file() or not (SHARED / 'console_links.py').is_file():
         return ('The shared querying-noibu-data skill is not installed beside this skill (looked in ' + str(SHARED) + '). '
                 'This skill is one part of the Noibu plugin and needs the whole plugin installed.')
-    if "'ab-testing'" not in renderer.read_text():
+    if "'ab-testing'" not in renderer.read_text(encoding='utf-8'):
         return ('The querying-noibu-data skill beside this one is from an older Noibu plugin and cannot build this board. '
                 'The Noibu plugin needs updating so all of its skills are the same version.')
     return None
@@ -368,9 +368,9 @@ def main(argv):
     source = Path(argv[1])
     folder = source.parent
     try:
-        page = json.loads(source.read_text())
+        page = json.loads(source.read_text(encoding='utf-8'))
         record = folder / 'walkthrough.json'
-        walkthrough = json.loads(record.read_text()) if record.exists() else {}
+        walkthrough = json.loads(record.read_text(encoding='utf-8')) if record.exists() else {}
         require(isinstance(walkthrough, dict), 'walkthrough.json must be an object')
         candidates, warnings = build_candidates(page, walkthrough)
         has_tests = bool(candidates['tests'])
@@ -385,7 +385,7 @@ def main(argv):
         sys.exit(f'Invalid page.json: {error}\nNothing was written.')
     # The same report built before: this run records a draft, a confirmed design or an edit, and the board is not shown twice.
     try:
-        earlier = json.loads((folder / 'candidates.json').read_text())
+        earlier = json.loads((folder / 'candidates.json').read_text(encoding='utf-8'))
         rebuilt = isinstance(earlier, dict) and earlier.get('reportId') == candidates['reportId'] and bool(earlier.get('tests'))
     except (OSError, ValueError):
         rebuilt = False
@@ -396,7 +396,7 @@ def main(argv):
                           ('drafts-table.md', table), ('no-tests.md', no_tests)]:
         path = folder / name
         if content:
-            path.write_text(content)
+            path.write_text(content, encoding='utf-8')
             wrote.append(str(path))
         else:
             path.unlink(missing_ok=True)

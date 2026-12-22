@@ -430,10 +430,10 @@ def render(data, candidates=None, standalone=False):
     root = 'noibu-' + data['reportId']
     model = {'actions': actions, 'timezone': data.get('timezone', ''), 'workflow': data['workflow']}
     # These assets contain fixed code; model values never become executable source.
-    template = (HERE / 'assets/presentation/board.html').read_text()
-    controller = (HERE / 'assets/presentation/actions.js').read_text()
+    template = (HERE / 'assets/presentation/board.html').read_text(encoding='utf-8')
+    controller = (HERE / 'assets/presentation/actions.js').read_text(encoding='utf-8')
     if data['workflow'] in SCHEDULABLE:
-        schedule_template = (HERE / 'assets/presentation/checkout-schedule.html').read_text().rstrip()
+        schedule_template = (HERE / 'assets/presentation/checkout-schedule.html').read_text(encoding='utf-8').rstrip()
         schedule_titles = {'checkout-analysis': 'Schedule checkout analysis', 'product-analysis': 'Schedule product analysis', 'segment-analysis': 'Schedule segment analysis', 'store-pulse': 'Schedule Store Pulse', 'tech-diagnosis': 'Schedule technical diagnosis', 'accessibility-audit': 'Schedule accessibility audit', 'ab-testing': 'Schedule A/B test opportunities'}
         schedule_template = schedule_template.replace('Schedule checkout analysis', schedule_titles[data['workflow']], 1)
         scope_notes = {
@@ -447,7 +447,7 @@ def render(data, candidates=None, standalone=False):
             daily = '<label class="noibu-choice"><input type="radio" name="frequency" value="daily"><span>Daily</span></label>\n      '
             schedule_template = schedule_template.replace('<label class="noibu-choice">', daily + '<label class="noibu-choice">', 1)
         template = re.sub(r'  <form data-noibu-schedule hidden>.*?</form>', lambda _: schedule_template, template, count=1, flags=re.S)
-        controller += '\n' + (HERE / 'assets/presentation/checkout-schedule.js').read_text()
+        controller += '\n' + (HERE / 'assets/presentation/checkout-schedule.js').read_text(encoding='utf-8')
     if outlined:
         template = template.replace('{{KPIS}}', '{{OVERVIEWCONTEXT}}\n      {{KPIS}}', 1)
         template = template.replace('{{TABLES}}', '{{TABLES}}\n      <div class="noibu-overview-save">' + save + '</div>', 1)
@@ -465,7 +465,7 @@ def render(data, candidates=None, standalone=False):
     notes = [] if tests else data.get('caveats', [])
     # A board of tests ends on one short muted line instead, as the Claude card does: the run's first four notes.
     short_notes = ' '.join(x.strip() if x.strip()[-1:] in '.!?' else x.strip() + '.' for x in list(dict.fromkeys(data.get('caveats', []) + test_caveats))[:4]) if tests else ''
-    values = {'ROOT': root, 'TITLE': escape(TITLES.get(data['workflow'], data['workflow'].replace('-', ' ').title())), 'DOMAIN': escape(data['domain']['name']), 'WINDOW': escape(data['window'].get('label', data['window']['start'] + ' – ' + data['window']['end'])), 'GENERATED': escape(data['generatedAt']), 'SUMMARY': '<p class="noibu-summary">' + escape(data['summary']) + '</p>', 'KPIS': '<div class="noibu-kpis">' + kpis + '</div>' if kpis else '', 'HIGHLIGHTS': '<div class="noibu-highlights">' + highlights + '</div>' if highlights else '', 'FUNNEL': funnel, 'TABLES': tables, 'FINDINGS': ''.join(findings), 'EXPERIMENTS': ''.join(experiments), 'CAVEATS': '<details class="noibu-caveats" open><summary>Evidence & coverage</summary><ul>' + ''.join('<li>' + escape(x) + '</li>' for x in notes) + '</ul></details>' if notes else '', 'ACTIONS': controls, 'MODEL': safe_json(model), 'CONTROLLER': (HERE / 'assets/presentation/actions.js').read_text(), 'STYLE': (HERE / 'assets/presentation/report.css').read_text().replace('{{ROOT}}', root)}
+    values = {'ROOT': root, 'TITLE': escape(TITLES.get(data['workflow'], data['workflow'].replace('-', ' ').title())), 'DOMAIN': escape(data['domain']['name']), 'WINDOW': escape(data['window'].get('label', data['window']['start'] + ' – ' + data['window']['end'])), 'GENERATED': escape(data['generatedAt']), 'SUMMARY': '<p class="noibu-summary">' + escape(data['summary']) + '</p>', 'KPIS': '<div class="noibu-kpis">' + kpis + '</div>' if kpis else '', 'HIGHLIGHTS': '<div class="noibu-highlights">' + highlights + '</div>' if highlights else '', 'FUNNEL': funnel, 'TABLES': tables, 'FINDINGS': ''.join(findings), 'EXPERIMENTS': ''.join(experiments), 'CAVEATS': '<details class="noibu-caveats" open><summary>Evidence & coverage</summary><ul>' + ''.join('<li>' + escape(x) + '</li>' for x in notes) + '</ul></details>' if notes else '', 'ACTIONS': controls, 'MODEL': safe_json(model), 'CONTROLLER': (HERE / 'assets/presentation/actions.js').read_text(encoding='utf-8'), 'STYLE': (HERE / 'assets/presentation/report.css').read_text(encoding='utf-8').replace('{{ROOT}}', root)}
     values['CONTROLLER'] = controller
     if segment and data.get('overviewNotes'):
         values['HIGHLIGHTS'] += '<div class="noibu-overview-notes" role="note" aria-label="Data notes">' + ''.join('<p><strong>Data note:</strong> ' + escape(note) + '</p>' for note in data['overviewNotes']) + '</div>'
@@ -486,10 +486,26 @@ def render(data, candidates=None, standalone=False):
     require(len(fragment.encode()) < 1000000, 'Presentation exceeds inline size limit')
     if not standalone:
         return fragment
-    style = (HERE / 'assets/presentation/standalone.css').read_text()
+    style = (HERE / 'assets/presentation/standalone.css').read_text(encoding='utf-8')
     return f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{values["TITLE"]} — {values["DOMAIN"]}</title><style>{style}</style></head><body>{fragment}</body></html>'
 
+def print_next_step(output, path, standalone):
+    """Say what is left to do. A model that skipped the instructions still reads what the script prints."""
+    labels = re.findall(r'data-noibu-action="\d+">([^<]+)</button>', output)
+    counts = {}
+    for label in labels:
+        label = html.unescape(label).replace('\u2197', '').strip()
+        counts[label] = counts.get(label, 0) + 1
+    print(f'Buttons in it ({len(labels)}): ' + ', '.join(label + (f' x{n}' if n > 1 else '') for label, n in counts.items()))
+    if standalone:
+        print('Next: give the person this file. Its buttons give them a request to copy into the chat.')
+    else:
+        print('Next: show this file inline in the reply with the session\'s own visualization tool, or visualize{"path":"' + path.as_posix() + '"} where that is supported.')
+        print('The report has not been delivered until it is shown in the reply. Send its contents as text only if showing it was tried and failed, and never type the button names as if they could be clicked.')
+
 def main():
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(errors='replace')  # a Windows console can't print every character
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('input', type=Path)
     parser.add_argument('--output', type=Path, required=True)
@@ -497,14 +513,15 @@ def main():
     parser.add_argument('--standalone', action='store_true')
     args = parser.parse_args()
     try:
-        data = json.loads(args.input.read_text())
-        candidates = json.loads(args.candidates.read_text()) if args.candidates else None
+        data = json.loads(args.input.read_text(encoding='utf-8'))
+        candidates = json.loads(args.candidates.read_text(encoding='utf-8')) if args.candidates else None
         output = render(data, candidates, args.standalone)
     except (ValueError, TypeError, KeyError) as error:
         parser.exit(1, f'Invalid presentation: {error}\n')
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(output)
+    args.output.write_text(output, encoding='utf-8')
     print(f'Created {"standalone snapshot" if args.standalone else "inline board"}: {args.output}; no external action executed')
+    print_next_step(output, args.output.resolve(), args.standalone)
 
 if __name__ == '__main__':
     main()

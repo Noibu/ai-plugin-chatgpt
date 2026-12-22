@@ -8,7 +8,7 @@ description: Shared Noibu tool routing, domain resolution, query semantics, tele
 - Use [runtime/actions](references/chatgpt-runtime.md) for connection, browser, output and external-action behavior.
 - Discover the exposed tool by its unqualified `noibu_…` name; never hardcode an installation prefix. Current tool schemas are authoritative.
 - On supported calls include a specific `rationale`, active topical `skill`, short `skillStep` and `skillVersion: "1.1.0"`.
-- Full reports use [inline presentation/actions](references/presentation.md); focused answers may remain prose. For any scheduling request read [connected delivery](references/scheduling-delivery.md).
+- A full report always ends in the interactive report: follow every step of [build the report](references/build-report.md), with the design in [inline presentation/actions](references/presentation.md). Only an answer to one narrow question may remain prose. For any scheduling request read [connected delivery](references/scheduling-delivery.md).
 
 - All dashboard saves and live per-viewer connections follow [shared dashboard guidance](references/connected-dashboard.md): native Sites first, supported direct OAuth only for a missing integration, otherwise an exact blocker.
 

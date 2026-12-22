@@ -31,12 +31,15 @@ OpenAI's documentation gives no size or file-count limits for a skill. Most `SKI
 | --- | --- |
 | `SKILL.md` | Store resolution, query limits, call metadata (`rationale`, `skill`, `skillStep`, `skillVersion`), how to talk to the user |
 | `references/chatgpt-runtime.md` | ChatGPT-specific behaviour: output, files, questions, browser and approvals, scheduling, optional integrations |
+| `references/build-report.md` | The steps every full report ends on: write the input, run the builder, show the file, check it, and the fallback |
 | `references/presentation.md`, `presentation-contract.md`, `presentation-actions.md` | The board: what each report shows, the input the renderer accepts, how each button's action is handled |
 | `references/source-access.md` | The rule that a fix is written only from the merchant's connected and verified source |
 | `references/scheduling-delivery.md`, `connected-dashboard.md`, `site-permissions.md` | Scheduled reports and saved Sites |
 | `references/console-urls.md` | How a link to the Noibu console is built |
 
 Put a rule about ChatGPT's behaviour or a Noibu tool in that skill, once. A topical `SKILL.md` is a short list of steps, each linking the reference to read at that step.
+
+**The report step is spelled out in each report skill's `SKILL.md`, on purpose.** It is the one exception to "once". Lighter models search a long reference with a filter instead of reading it, and the build step was lost that way: the person got text with button names in bold. `SKILL.md` is always loaded whole, so each report skill has the same short "Finish the report" section naming the script. A new skill that ends in a board needs that section too; `tests/test_report_step.py` fails without it. Keep `build-report.md` short enough to be read in one go.
 
 The skill name is wired into code. `build_presentation.py` keeps a fixed list of workflow names and per-skill schedule wording, and `assets/presentation/actions.js` beside it has its own. Renaming, adding or removing a skill means changing those two files, the table in `README.md`, and any `defaultPrompt` in `plugin.json` that depends on it.
 
@@ -63,9 +66,12 @@ The skill name is wired into code. `build_presentation.py` keeps a fixed list of
 
 ## Check a change
 
-There is no test suite. Run these from the root after changing a skill.
+Run these from the root after changing a skill.
 
 ```shell
+# Every report skill names the build step, and every report type builds with its buttons: expect "OK"
+python3 -B tests/test_report_step.py
+
 # SKILL.md sizes, for comparison with the existing ones
 wc -c skills/*/SKILL.md
 

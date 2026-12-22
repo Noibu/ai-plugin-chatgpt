@@ -101,7 +101,7 @@ def render(data):
                 + branch_field + '</div>' + submit + '</form>')
     values = {
         'ROOT': root,
-        'STYLE': (HERE / 'assets/presentation/report.css').read_text().replace('{{ROOT}}', root),
+        'STYLE': (HERE / 'assets/presentation/report.css').read_text(encoding='utf-8').replace('{{ROOT}}', root),
         'DOMAIN': escape(base['domain']['name']),
         'TITLE': escape(finding['title']),
         'HAPPENING': escape(data['diagnosis']['happening']),
@@ -114,9 +114,9 @@ def render(data):
         'CODEHOSTNOTE': '<p class="noibu-secondary">' + escape(data['codeHostNote']) + '</p>' if data.get('codeHostNote') else '',
         'TICKET': '<button type="button" class="btn" data-noibu-ticket>Open a Ticket</button>',
         'MODEL': safe_json(model),
-        'CONTROLLER': (HERE / 'assets/presentation/source-connect.js').read_text(),
+        'CONTROLLER': (HERE / 'assets/presentation/source-connect.js').read_text(encoding='utf-8'),
     }
-    template = (HERE / 'assets/presentation/source-connect.html').read_text()
+    template = (HERE / 'assets/presentation/source-connect.html').read_text(encoding='utf-8')
     fragment = re.sub(r'\{\{([A-Z]+)\}\}', lambda match: values[match.group(1)], template)
     require(len(fragment.encode()) < 1000000, 'Card exceeds inline size limit')
     return fragment
@@ -127,11 +127,11 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     try:
-        output = render(json.loads(args.input.read_text()))
+        output = render(json.loads(args.input.read_text(encoding='utf-8')))
     except (ValueError, TypeError, KeyError) as error:
         parser.exit(1, f'Invalid source-connect card: {error}\n')
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(output)
+    args.output.write_text(output, encoding='utf-8')
     print(f'Created source-connect card: {args.output}; no external action executed')
 
 if __name__ == '__main__':

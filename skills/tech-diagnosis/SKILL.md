@@ -23,6 +23,16 @@ description: Diagnose Noibu errors and Core Web Vital performance issues, explai
 - Return impact, evidence, where the evidence points (stack frame, page, element) and the likely cause marked as a hypothesis. Do not write a fix, patch or generic remediation steps unless source is already verified for this store.
 - Diagnosis never needs source. Every fix (Get fix, Investigate, a typed "how do I fix this", a PR) follows [source access](../querying-noibu-data/references/source-access.md): use the Shopify theme through Noibu or a connected code host with a recognized repository/branch; otherwise return the diagnosis hint and the connect step. Never give an unverified fix.
 
+## Finish the report
+
+A full report is finished only when the interactive report, with its buttons, is in the reply. Text, tables and button names in bold are not the report. Before the final answer:
+
+1. Read all of [build the report](../querying-noibu-data/references/build-report.md), from its first line to its last. Don't search it or read part of it.
+2. Write the results to `report.json` and run `../querying-noibu-data/scripts/build_presentation.py report.json --output noibu-report.html` with `python3`.
+3. Show the file it makes inline in the reply, and check it as that reference says.
+
+One narrow question, a follow-up on a finding and a scheduled delivery are not full reports. For anything else, answer in text only when a step was tried and failed: then use that reference's fallback and say so in one line.
+
 ## Presentation and actions
 
 - Use [inline presentation](../querying-noibu-data/references/presentation.md). On merchant and performance board cards, `fix` holds only the next diagnostic check unless source is already verified; never a code fix or generic remediation. Performance findings need structured p75 cards: value/units, threshold bands/marker, page/device/traffic/window and observed status only. Missing values remain unknown.

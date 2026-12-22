@@ -251,7 +251,7 @@ def main():
     args = parser.parse_args()
     warnings = []
     try:
-        data = validate_candidates(json.loads(args.input.read_text()), warnings)
+        data = validate_candidates(json.loads(args.input.read_text(encoding='utf-8')), warnings)
     except (ValueError, TypeError, KeyError) as exc:
         parser.exit(1, f'Invalid handoff: {exc}\n')
     for note in warnings:
