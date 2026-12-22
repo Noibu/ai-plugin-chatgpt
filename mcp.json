@@ -10,6 +10,8 @@
             "type": "oauth",
             "authorizationUrl": "https://mcp.noibu.com/authorize",
             "tokenUrl": "https://mcp.noibu.com/token",
+            "registrationUrl": "https://mcp.noibu.com/register",
+            "authorizationServerBase": "https://mcp.noibu.com",
             "client": {
               "mode": "cimd"
             },
@@ -18,7 +20,24 @@
               "openid",
               "email",
               "offline_access"
-            ]
+            ],
+            "defaultScopes": [
+              "openid",
+              "email",
+              "offline_access"
+            ],
+            "scopesSupported": [
+              "openid",
+              "email",
+              "offline_access"
+            ],
+            "tokenEndpointAuthMethodsSupported": [
+              "none",
+              "client_secret_post",
+              "client_secret_basic"
+            ],
+            "authorizationResponseIssParameterSupported": true,
+            "oidcEnabled": false
           }
         }
       }
