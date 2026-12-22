@@ -8,6 +8,8 @@
         "com.openai": {
           "auth": {
             "type": "oauth",
+            "authorizationUrl": "https://mcp.noibu.com/authorize",
+            "tokenUrl": "https://mcp.noibu.com/token",
             "client": {
               "mode": "cimd"
             },
