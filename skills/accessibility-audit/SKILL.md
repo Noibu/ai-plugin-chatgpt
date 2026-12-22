@@ -46,13 +46,14 @@ The built-in browser is a separate option without Chrome-extension requirements.
 
 ## Finish the report
 
-A full report is finished only when the interactive report, with its buttons, is in the reply. Text, tables and button names in bold are not the report. Before the final answer:
+A full report ends with the interactive report and its buttons in the reply. Text, tables or button names in bold don't count.
 
-1. Read all of [build the report](../querying-noibu-data/references/build-report.md), from its first line to its last. Don't search it or read part of it.
-2. Run `scripts/build_deliverables.py` with `python3` and both `--pdf` and `--board`, as [report format](references/report.md) says. It replaces that reference's steps 1 and 2.
-3. Attach the PDF, show `accessibility-board.html` inline in the reply, and check it as the first reference says. An audit with no confirmed finding has no fix or ticket buttons.
+1. Read all of [build the report](../querying-noibu-data/references/build-report.md), from its first line to its last. Don't search it.
+2. In place of its steps 1 and 2, run `scripts/build_deliverables.py` with `python3`, `--pdf` and `--board`, as [report format](references/report.md) says.
+3. Attach the PDF, show `accessibility-board.html` inline in the reply, and check it as the first reference says. With no confirmed finding there are no fix or ticket buttons.
 
-One narrow question, a follow-up on a finding and a scheduled delivery are not full reports. For anything else, answer in text only when a step was tried and failed: then use that reference's fallback and say so in one line.
+- **Not a full report:** one narrow question, a follow-up on a finding, a scheduled delivery.
+- **If a step fails:** use the fallback in that reference and say so in one line.
 
 ## Recurrence
 

@@ -26,13 +26,14 @@ Use the packaged [inline presentation](../querying-noibu-data/references/present
 
 ## Finish the report
 
-A full report is finished only when the interactive report, with its buttons, is in the reply. Text, tables and button names in bold are not the report. Before the final answer:
+A full report ends with the interactive report and its buttons in the reply. Text, tables or button names in bold don't count.
 
-1. Read all of [build the report](../querying-noibu-data/references/build-report.md), from its first line to its last. Don't search it or read part of it.
-2. Write the results to `report.json` and run `../querying-noibu-data/scripts/build_presentation.py report.json --output noibu-report.html` with `python3`.
+1. Read all of [build the report](../querying-noibu-data/references/build-report.md), from its first line to its last. Don't search it.
+2. Write the results to `report.json`, then run `../querying-noibu-data/scripts/build_presentation.py report.json --output noibu-report.html` with `python3`.
 3. Show the file it makes inline in the reply, and check it as that reference says.
 
-One narrow question, a follow-up on a finding and a scheduled delivery are not full reports. For anything else, answer in text only when a step was tried and failed: then use that reference's fallback and say so in one line.
+- **Not a full report:** one narrow question, a follow-up on a finding, a scheduled delivery.
+- **If a step fails:** use the fallback in that reference and say so in one line.
 
 ## Interpretation
 

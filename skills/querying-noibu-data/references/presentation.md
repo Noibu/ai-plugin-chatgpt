@@ -1,6 +1,6 @@
 # Native ChatGPT presentation and actions
 
-This file is the design: what each report shows and how its parts look. To build a report and put it in the reply, follow [build the report](build-report.md), all of it. That step is required for every full report, and a search through this file can miss it.
+This file is the design: what each report shows and how it looks. Every full report is built and shown by the steps in [build the report](build-report.md).
 
 Use this layer for full reports and explicit visual requests. Focused factual questions can remain brief text. Keep the user's existing analysis scope, measured numbers, and limitations; visuals do not authorize extra scans, writes, or schedules.
 
@@ -34,7 +34,7 @@ All analytics reports keep Save as Live Site in a dedicated bottom-right row aft
 
 ## Build and render
 
-[Build the report](build-report.md) has the steps, in order: write the input, run [the renderer](../scripts/build_presentation.py), show the file inline, check it, and what to do when one of them fails. What follows here adds to those steps and replaces none of them.
+The steps are in [build the report](build-report.md). This section adds the cases and rules around them.
 
 When Get fix has no verified source, build the connect card instead with `scripts/build_source_connect.py <task-output>/source-connect.json --output <task-visualization>/noibu-connect.html` and render it the same way ([contract](presentation-contract.md#source-connect-card)). For A/B boards add `--candidates <task-output>/candidates.json`; the `ab-testing` candidate validator runs first. For a standalone downloadable snapshot add `--standalone` and put it in the task output directory. Helpers use only the Python standard library. Never save runtime reports in the installed skill directory.
 

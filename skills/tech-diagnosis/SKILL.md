@@ -23,16 +23,6 @@ description: Diagnose Noibu errors and Core Web Vital performance issues, explai
 - Return impact, evidence, where the evidence points (stack frame, page, element) and the likely cause marked as a hypothesis. Do not write a fix, patch or generic remediation steps unless source is already verified for this store.
 - Diagnosis never needs source. Every fix (Get fix, Investigate, a typed "how do I fix this", a PR) follows [source access](../querying-noibu-data/references/source-access.md): use the Shopify theme through Noibu or a connected code host with a recognized repository/branch; otherwise return the diagnosis hint and the connect step. Never give an unverified fix.
 
-## Finish the report
-
-A full report is finished only when the interactive report, with its buttons, is in the reply. Text, tables and button names in bold are not the report. Before the final answer:
-
-1. Read all of [build the report](../querying-noibu-data/references/build-report.md), from its first line to its last. Don't search it or read part of it.
-2. Write the results to `report.json` and run `../querying-noibu-data/scripts/build_presentation.py report.json --output noibu-report.html` with `python3`.
-3. Show the file it makes inline in the reply, and check it as that reference says.
-
-One narrow question, a follow-up on a finding and a scheduled delivery are not full reports. For anything else, answer in text only when a step was tried and failed: then use that reference's fallback and say so in one line.
-
 ## Presentation and actions
 
 - Use [inline presentation](../querying-noibu-data/references/presentation.md). On merchant and performance board cards, `fix` holds only the next diagnostic check unless source is already verified; never a code fix or generic remediation. Performance findings need structured p75 cards: value/units, threshold bands/marker, page/device/traffic/window and observed status only. Missing values remain unknown.
@@ -41,3 +31,14 @@ One narrow question, a follow-up on a finding and a scheduled delivery are not f
 - Investigate/Get fix permit read-only source inspection and a proposal, not edits/PRs. Repository writes, draft PRs, tickets, status changes and vendor messages require their requested scope and approvals; never merge/deploy. Missing ticket or vendor integrations yield an explicitly unsaved draft; missing source yields the connect step, not a fix.
 - Data does not prove every session was blocked. Revenue-loss projections are only for requested money impact; redact sensitive HTTP fields.
 - Requested schedules use [connected delivery](../querying-noibu-data/references/scheduling-delivery.md), retaining focused/survey scope and fresh error/performance windows. Reporting does not require GitHub or authorize automatic remediation/status writes.
+
+## Finish the report
+
+A full report ends with the interactive report and its buttons in the reply. Text, tables or button names in bold don't count.
+
+1. Read all of [build the report](../querying-noibu-data/references/build-report.md), from its first line to its last. Don't search it.
+2. Write the results to `report.json`, then run `../querying-noibu-data/scripts/build_presentation.py report.json --output noibu-report.html` with `python3`.
+3. Show the file it makes inline in the reply, and check it as that reference says.
+
+- **Not a full report:** one narrow question, a follow-up on a finding, a scheduled delivery.
+- **If a step fails:** use the fallback in that reference and say so in one line.

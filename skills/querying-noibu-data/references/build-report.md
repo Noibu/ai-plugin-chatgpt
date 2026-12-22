@@ -1,12 +1,13 @@
 # Build and show the interactive report
 
-Read this whole file before the last step of a full report. It is short on purpose. Don't search it for keywords or read a part of it: every step below is required, and a skipped one leaves the person with plain text and nothing to click.
+Read this whole file before the last step of a full report. Every step is required: a skipped one leaves the person with plain text and nothing to click.
 
-A full report is any request that isn't one narrow question. "Run a tech diagnosis", "how is my store doing" and "what is broken" are full reports. When unsure, build the report. A follow-up on one finding (Investigate, Get fix, a "why" question) and a scheduled delivery are not: they follow their own steps.
+- **A full report** is any request that isn't one narrow question, such as "run a tech diagnosis", "how is my store doing" or "what is broken". When unsure, build the report.
+- **Not a full report:** a follow-up on one finding (Investigate, Get fix, a "why" question) and a scheduled delivery. They follow their own steps.
 
 ## 1. Write `report.json`
 
-Save the measured results in the task's output folder, in this shape. Replace every `<…>`, leave out the fields you have no data for, and never make up a value. `null` means not measured.
+Save the measured results in the task's output folder, in this shape:
 
 ```json
 {
@@ -30,9 +31,11 @@ Save the measured results in the task's output folder, in this shape. Replace ev
 }
 ```
 
-- `category` decides the buttons, so set it on every technical finding: `merchant`, `performance`, `vendor` or `accessibility`. Leave it out on an ordinary marketing or UX finding.
-- LCP and INP use `"unit": "ms"`; CLS uses `"unit": "score"`.
-- Each workflow's own contents are under "Default report compositions" in [the report design](presentation.md). Every other field is in [the input contract](presentation-contract.md).
+- **Values:** replace every `<…>` and leave out the fields you have no data for. `null` means not measured. Never make up a value.
+- **`category`** decides the buttons. Set it on every technical finding: `merchant`, `performance`, `vendor` or `accessibility`. Leave it out on a marketing or UX finding.
+- **Units:** `ms` for LCP and INP, `score` for CLS.
+- **What each report shows:** "Default report compositions" in [the report design](presentation.md).
+- **Every other field:** [the input contract](presentation-contract.md).
 
 ## 2. Run the builder
 
@@ -40,28 +43,39 @@ Save the measured results in the task's output folder, in this shape. Replace ev
 python3 <plugin>/skills/querying-noibu-data/scripts/build_presentation.py <task-output>/report.json --output <task-visualization>/noibu-report.html
 ```
 
-Use `python` or `py -3` where `python3` isn't found. The builder uses only the standard library. Never write the report's HTML by hand while the builder can run.
-
-If it prints `Invalid presentation: …`, correct that field in `report.json` and run it again. An error here is never a reason to answer in text.
+- Use `python` or `py -3` where `python3` isn't found.
+- If it prints `Invalid presentation: …`, correct that field and run it again. An error is never a reason to answer in text.
+- Never write the report's HTML by hand while the builder can run.
 
 ## 3. Show it in the reply
 
-Put the file the builder made inline in the reply, through this session's own visualization mechanism, not as an HTML code block. Load the available visualization skill first. Where the session supports the visualization content reference, that is `visualize{"path":"<actual absolute generated path>"}` in the final response. A file that isn't shown in the reply has not been delivered.
+- Load the available visualization skill, then show the file inline through this session's own visualization mechanism, not as an HTML code block.
+- Where the session supports the visualization content reference, put `visualize{"path":"<actual absolute generated path>"}` in the final response.
+- A file that isn't shown in the reply has not been delivered.
 
 ## 4. Check before sending
 
 - The builder ran in this turn, and the reply shows the file it made.
-- The builder's last lines list the report's buttons. A technical finding has **Investigate**, **Get fix** and **Open a Ticket**; a vendor finding has **Prepare vendor message**; every other finding has **Investigate**.
-- No button's name is typed in the reply, in bold or otherwise, as if it could be clicked.
+- The buttons the builder listed match the findings:
+
+| Finding | Buttons |
+| --- | --- |
+| Merchant or performance, in a technical diagnosis | **Investigate**, **Get fix**, **Open a Ticket** |
+| Merchant or performance, in another report | **Investigate**, **Open a Ticket**; performance also has **Get fix** |
+| Vendor | **Prepare vendor message** |
+| Any other | **Investigate** |
+| An accessibility audit's findings, together | **Auto-draft PR**, **Auto-create tickets** |
+
+- No button's name is typed in the reply as if it could be clicked.
 
 If one of these isn't true, go back to that step instead of sending.
 
 ## When it can't be shown
 
-Only after a step above was tried and failed, or this session has no such tool. Take the first that works:
+Only after a step was tried and failed, or when the session has no such tool. Use the first that works:
 
-1. **The builder can't run, but the session can show a visualization.** Fill in [the board template](../assets/presentation/board.html) with [its controller](../assets/presentation/actions.js), under the rules in [the report design](presentation.md#build-and-render).
-2. **The report was built but can't be shown inline.** Run the builder again with `--standalone`, writing to the task's output folder, and give the person that file with a short summary. Its buttons give them a request to copy into the chat.
-3. **Neither.** Give the report as text and tables. End with one numbered line per finding saying what they can type to go further, such as "Type: investigate finding 2". Those are things to type, so don't format them as buttons.
+1. **The builder can't run, but the session can show a visualization:** fill in [the board template](../assets/presentation/board.html) with [its controller](../assets/presentation/actions.js), under the rules in [the report design](presentation.md#build-and-render).
+2. **The report is built but can't be shown inline:** run the builder again with `--standalone` into the task's output folder. Give the person that file and a short summary. Its buttons give them a request to copy into the chat.
+3. **Neither:** give the report as text and tables, then one numbered line per finding with what to type next, such as "Type: investigate finding 2". Don't format those lines as buttons.
 
-In all three, say in one line that the interactive report couldn't be shown here, and which of these they got. Never say it was shown when it wasn't.
+Each time, say in one line that the interactive report couldn't be shown here and what they got instead.

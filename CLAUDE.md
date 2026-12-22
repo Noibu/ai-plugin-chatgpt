@@ -39,7 +39,11 @@ OpenAI's documentation gives no size or file-count limits for a skill. Most `SKI
 
 Put a rule about ChatGPT's behaviour or a Noibu tool in that skill, once. A topical `SKILL.md` is a short list of steps, each linking the reference to read at that step.
 
-**The report step is spelled out in each report skill's `SKILL.md`, on purpose.** It is the one exception to "once". Lighter models search a long reference with a filter instead of reading it, and the build step was lost that way: the person got text with button names in bold. `SKILL.md` is always loaded whole, so each report skill has the same short "Finish the report" section naming the script. A new skill that ends in a board needs that section too; `tests/test_report_step.py` fails without it. Keep `build-report.md` short enough to be read in one go.
+**The report step is the one exception to "once".** Each report skill's `SKILL.md` has the same short "Finish the report" section, naming the script.
+
+- Why: a model can search a long reference with a filter instead of reading it. The build step was lost that way, and the person got text with button names in bold. `SKILL.md` is always loaded whole.
+- A new skill that ends in a board needs the section too. `tests/test_report_step.py` fails without it.
+- Keep `build-report.md` short enough to read in one go.
 
 The skill name is wired into code. `build_presentation.py` keeps a fixed list of workflow names and per-skill schedule wording, and `assets/presentation/actions.js` beside it has its own. Renaming, adding or removing a skill means changing those two files, the table in `README.md`, and any `defaultPrompt` in `plugin.json` that depends on it.
 

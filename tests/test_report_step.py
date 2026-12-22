@@ -72,7 +72,7 @@ class Instructions(unittest.TestCase):
                 self.assertIn(script, read(SKILLS / skill / 'SKILL.md'), 'SKILL.md must name the script it ends on')
                 if skill != 'ab-testing':
                     self.assertIn('references/build-report.md', section(skill))
-                    self.assertIn('not the report', section(skill))
+                    self.assertIn("don't count", section(skill))
 
     def test_the_filter_that_lost_the_step_no_longer_does(self):
         # The failed run loaded SKILL.md and searched presentation.md with this filter, keeping 210 characters a line.
@@ -83,7 +83,7 @@ class Instructions(unittest.TestCase):
             seen = read(SKILLS / skill / 'SKILL.md') + '\n'.join(found)
             with self.subTest(skill):
                 self.assertIn('build_presentation.py', seen)
-                self.assertRegex(seen, r'only when the interactive report, with its buttons, is in the reply')
+                self.assertRegex(seen, 'ends with the interactive report and its buttons in the reply')
 
     def test_the_shared_section_has_one_wording(self):
         plain = {section(skill).strip() for skill in ui.SCHEDULABLE - set(OWN_BUILDER)}
@@ -107,9 +107,23 @@ class Builder(unittest.TestCase):
                     self.assertIn(label, found)
                 self.assertTrue(any(label.startswith('Schedule') for label in found))
 
-    def test_a_technical_report_has_get_fix_on_each_merchant_and_performance_finding(self):
-        _, page = build(skeleton('tech-diagnosis'))
-        self.assertEqual(buttons(page).count('Get fix'), 2)
+    def test_the_buttons_are_the_ones_the_guide_lists(self):
+        for workflow, category, expected, absent in [
+                ('tech-diagnosis', 'merchant', {'Investigate', 'Get fix', 'Open a Ticket'}, set()),
+                ('tech-diagnosis', 'performance', {'Investigate', 'Get fix', 'Open a Ticket'}, set()),
+                ('tech-diagnosis', 'vendor', {'Prepare vendor message'}, {'Investigate', 'Get fix'}),
+                ('checkout-analysis', 'merchant', {'Investigate', 'Open a Ticket'}, {'Get fix'}),
+                ('checkout-analysis', 'performance', {'Investigate', 'Get fix', 'Open a Ticket'}, set()),
+                ('segment-analysis', None, {'Investigate'}, {'Get fix', 'Open a Ticket'})]:
+            with self.subTest(f'{workflow}, {category}'):
+                data = skeleton(workflow)
+                data['findings'] = [f for f in data['findings'] if f['category'] == (category or 'merchant')]
+                if category is None:
+                    del data['findings'][0]['category']
+                _, page = build(data)
+                found = set(buttons(page))
+                self.assertLessEqual(expected, found)
+                self.assertFalse(absent & found)
 
     def test_the_builder_says_what_is_left_to_do(self):
         run, page = build(skeleton('tech-diagnosis'))
